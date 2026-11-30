@@ -1033,10 +1033,10 @@
     <h2>Centroïdes (CMP)</h2>
     <p>Fichier de placement MYCenter (.csv) avec : Repère, X, Y, Rotation, Face, IPN</p>
     <div class="drop-zone loaded" id="drop-cmp" ondragover="handleDragOver(event,&#39;drop-cmp&#39;)" ondragleave="handleDragLeave(&#39;drop-cmp&#39;)" ondrop="handleDrop(event,&#39;cmp&#39;)">
-      <input type="file" accept=".csv,.txt,.asc" onchange="handleFileSelect(event,&#39;cmp&#39;)">
+      <input type="file" accept=".csv,.txt,.asc,.xlsx,.xls,.ods" onchange="handleFileSelect(event,&#39;cmp&#39;)">
       <span class="drop-icon">📍</span>
       <div class="drop-hint"><strong>Glisser-déposer</strong> ou cliquer pour sélectionner</div>
-      <div class="drop-hint" style="margin-top:4px">Format : .csv (séparateur tabulation)</div>
+      <div class="drop-hint" style="margin-top:4px">Formats : .csv, .txt, .asc, .xlsx, .xls, .ods</div>
       <div class="filename" id="name-cmp">Pick___Place_2738-03__2738_V01_.csv</div>
     </div>
     <div class="stats-row" id="stats-cmp">
@@ -2064,8 +2064,8 @@
 <script>
 /* ---------- version ---------- */
 // Convention : X = nouvelle fonctionnalite, Y = correctif / reglage.
-const APP_VERSION = "3.17"; // v3.17 : lignes de données décalées d'une colonne vide (rapport texte repassé dans Excel, cas TechWay 27/11/2026) recalées automatiquement — v3.16 : colonnes repère et rotation devinées par le contenu quand les noms d'en-tête sont inutilisables (en-tête sur 2 lignes à cellule fusionnée, ligne de séparation ++++) — v3.15 : format client écarté quand il sort des coordonnées X/Y toutes à zéro (colonnes absentes du fichier) → bascule sur la détection automatique — v3.14 : rapport Cadence Allegro « Placed Component Report » (REFDES/SYM_X/SYM_Y) lu — v3.13 : rapport « Pick and Place » eCADSTAR (SEFRAM) lu nativement, colonnes comptées depuis la fin — v3.12 : vrai en-tête choisi par score (cartouche Altium "PCB Reference") — v3.10 : en-tête "X Pos"/"Y Pos" coupé par tabulation + alerte fichier PnP mal lu
-const APP_DATE = "06/10/2026";
+const APP_VERSION = "3.18"; // v3.18 : fichier PnP en Excel (.xlsx/.xls/.ods) lu — onglet choisi automatiquement (repère + X + Y + rotation, mm préféré), nom de l'onglet affiché ; cas JM 30/11/2026, export Altium 250005_A-ORG — v3.17 : lignes de données décalées d'une colonne vide (rapport texte repassé dans Excel, cas TechWay 27/11/2026) recalées automatiquement — v3.16 : colonnes repère et rotation devinées par le contenu quand les noms d'en-tête sont inutilisables (en-tête sur 2 lignes à cellule fusionnée, ligne de séparation ++++) — v3.15 : format client écarté quand il sort des coordonnées X/Y toutes à zéro (colonnes absentes du fichier) → bascule sur la détection automatique — v3.14 : rapport Cadence Allegro « Placed Component Report » (REFDES/SYM_X/SYM_Y) lu — v3.13 : rapport « Pick and Place » eCADSTAR (SEFRAM) lu nativement, colonnes comptées depuis la fin — v3.12 : vrai en-tête choisi par score (cartouche Altium "PCB Reference") — v3.10 : en-tête "X Pos"/"Y Pos" coupé par tabulation + alerte fichier PnP mal lu
+const APP_DATE = "30/11/2026";
 document.title = `MYCenter Prep — Automatisation BOM + PnP — v${APP_VERSION} — ${APP_DATE}`;
 document.getElementById('hdr-version').textContent = `v${APP_VERSION} — ${APP_DATE}`;
 
@@ -2120,14 +2120,69 @@ function handleDrop(e, type) {
   loadFile(e.dataTransfer.files[0], type);
 }
 
+// v3.18 — Fichier PnP en Excel (.xlsx / .xls / .ods) : avant, le contenu
+// binaire partait tel quel dans parseCMP (qui attend du texte) → échec.
+// On choisit l'onglet qui ressemble le plus à un fichier de placement
+// (repère + X + Y + rotation + face, mm préféré à mil), on repart de sa
+// ligne d'en-tête (cartouche Altium au-dessus ignoré) et on le convertit en
+// CSV avant de le passer au lecteur habituel. Cas JM 30/11/2026, export
+// Altium « 250005_A-ORG.xlsx » (onglets Part List Report / All Data /
+// Metric / Imperial / Project Information).
+function cmpXlsxToText(buf) {
+  const wb = XLSX.read(buf, { type: 'array' });
+  function scoreRow(row) {
+    const cells = row.map(c => String(c == null ? '' : c).trim().toLowerCase());
+    const has = re => cells.some(c => re.test(c));
+    let s = 0;
+    if (has(/^(designator|refdes|ref\.? ?des|reference|r[eé]f[eé]rence|rep[eè]re|component|part ?ref)$/)) s += 30;
+    if (has(/(center|mid|pos|symbol|sym|ref)[ _-]?x|^x( ?\(|$| ?pos)/)) s += 20;
+    if (has(/(center|mid|pos|symbol|sym|ref)[ _-]?y|^y( ?\(|$| ?pos)/)) s += 20;
+    if (has(/rotation|^rot\.?$|angle|orient/)) s += 15;
+    if (has(/^(layer|side|face|mirror|tb)$/)) s += 10;
+    if (has(/\(mm\)|_mm$| mm$/)) s += 5;
+    if (has(/\(mil\)|_mil$| mil$/)) s -= 3;
+    if (has(/#column name error/)) s -= 5;
+    return s;
+  }
+  let best = null;
+  wb.SheetNames.forEach((name, idx) => {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '', raw: true, blankrows: false });
+    for (let i = 0; i < Math.min(rows.length, 40); i++) {
+      const sc = scoreRow(rows[i]);
+      const nData = rows.length - i - 1;
+      if (sc >= 50 && nData > 0 && (!best || sc > best.score)) best = { name, rows, hRow: i, score: sc };
+    }
+  });
+  if (!best) {
+    // Rien de probant : on laisse le lecteur texte essayer sur le 1er onglet entier
+    const name = wb.SheetNames[0];
+    return { text: XLSX.utils.sheet_to_csv(wb.Sheets[name], { FS: ',' }), sheet: name };
+  }
+  const q = v => {
+    let s = String(v == null ? '' : v);
+    if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  };
+  const text = best.rows.slice(best.hRow)
+    .filter(r => r.some(c => String(c).trim() !== ''))
+    .map(r => r.map(q).join(','))
+    .join('\n');
+  return { text, sheet: best.name };
+}
+
 function loadFile(file, type) {
   if (!file) return;
   // Fichiers binaires (Excel, ODS) -> ArrayBuffer
   if (file.name.match(/\.(xlsx|xls|ods)$/i)) {
     const r = new FileReader();
     r.onload = (ev) => {
-      if (type === 'lumi') parseLumi(ev.target.result, file.name);
-      else parseCMP(ev.target.result, file.name);
+      if (type === 'lumi') { parseLumi(ev.target.result, file.name); return; }
+      let conv;
+      try { conv = cmpXlsxToText(ev.target.result); }
+      catch (err) { alert('Erreur lecture CMP : fichier Excel illisible (' + err.message + ')'); return; }
+      parseCMP(conv.text, file.name);
+      const nm = document.getElementById('name-cmp');
+      if (nm && state.cmp && state.cmp.rows.length) nm.textContent = file.name + ' — onglet « ' + conv.sheet + ' »';
     };
     r.readAsArrayBuffer(file);
     return;
@@ -4048,7 +4103,7 @@ window.aoi_runConvert = runConvert;
 <script>
 /* ---- onglets Methodes v4.0 ---- */
 (function(){
-  var APP_VERSION_G = "5.21", APP_DATE_G = "27/11/2026"; // v5.21 : fichier PnP dont les lignes de composants commencent par une colonne vide (texte repassé dans Excel) recalé automatiquement — demande JM, cas TechWay TSE260 — v5.20 : étape 6 — garde-fou « IPN douteux » avant l'attribution, aucun numéro consommé : IPN de plus de 32 caractères, nom de fichier firmware collé à l'IPN (PIC18F26K80I-SS), ou deux IPN de BOM fusionnés en une ligne (C2U2-0603-10V + C2U2-0603-16V). Pas de contrôle sur l'espace : la plupart des MPN fabricant en contiennent. Cas supports 003494 / 004270 / 004287, corrigés en base le 05/11/2026 — v5.19 : PnP v3.16 — fichier dont les noms de colonnes sont inutilisables (en-tête sur 2 lignes avec cellule fusionnée « Origine » au-dessus de X et Y, ligne de séparation ++++) : le repère et la rotation sont devinés d'après le contenu des colonnes ; cas P0742CMP_A2 (526 lignes, 0 lue avant). Corrige au passage les fichiers type SYNOPSIS dont la colonne « Orient. » n'était pas reconnue et dont toutes les rotations tombaient à 0 — v5.18 : PnP v3.15 — un format client enregistré qui sort des coordonnées X/Y toutes à zéro (ses colonnes n'existent pas dans le fichier déposé) est écarté au profit de la détection automatique ; cas RTSYS 03/11/2026, export centroïde « Mid X / Mid Y » lu alors que la fiche client attend « Center-X(mm) » d'Altium — v5.17 : Comparateur BOM v1.4 — BOM PFEIFFER lue (profil dédié, dossier P0711N1 A4) : en-têtes trompeurs remis dans l'ordre (« Part Number » = le repère, « Designation » = le MPN, « Active reference » = les caractéristiques, « Supplier » = le fabricant), « ACCORDING TO CHARACTERISTICS / SP4337 » = case vide (contrôle sur caractéristiques pour toutes les R et C), « Active reference 2/3 » = équivalents acceptés par le client, « Part Reference » (réf. interne client) affichée pour info et jamais source de décision, remarques de la colonne « Comments » remontées et contrôlées ligne par ligne — v5.16 : Comparateur BOM v1.3 — BOM AMG Microwave lue : colonne « Homologation fabricants » = MPN, format « FABRICANT (MPN1, MPN2) » découpé, noms internes client écartés (contrôle sur caractéristiques), valeurs R « 47R / 49R9 / 1K5 » lues dans la désignation, fourniture client Luminovo (Supplier « client ») reconnue (cas CAR0493 B) — v5.15 : étape 6 — attribution bloquée avec message clair si le SO a déjà des supports pour une autre BOM (IPN différents) ; plus d'étiquettes qui ne correspondent pas à la BOM (cas SO2609-518) — v5.14 : Comparateur BOM v1.2 — NC client + non placé chez nous = bloc « Non câblés » (hors compteurs) ; NC d'un seul côté = Erreur (cas SICPA SO2609-492, C45) — v5.10 (Jérôme : tout l'onglet Sens connecteurs du 09/10 reste en v5.10 ; numéros internes 5.11 à 5.13 ci-dessous) — v5.13 : Sens connecteurs v1.3 — plan client PDF : affichage, repérage auto si le plan contient le texte du repère, capture de la zone par connecteur, extrait sur la feuille signée — v5.12 : Sens connecteurs v1.2 — texte « pas de détrompeur » clarifié (c'est la fiche fournisseur qui ne dit rien, pas la datasheet) — v5.11 : Sens connecteurs v1.1 — recherche automatique des fiches DigiKey/Mouser (gratuit, sans IA) pour les connecteurs non connus — v5.10 : onglet « Sens connecteurs » v1.0 — feuille sens des connecteurs (tri depuis la BOM, pièges connus TFML/TFC/TEM, décision + signature méthodes, feuille PDF pour le poste ; chantier 203) — v5.9 : Comparateur BOM v1.1 — BOM client type Altium/RTSYS lue (en-tête sous cartouche, « RefFabricant » collé, caractéristiques dans la Description, références passives incomplètes, ligne de pied écartée, remarques sous le tableau) + export Luminovo « scénario de sourcing » accepté et pièces approuvées reconnues — v5.8 : onglet « Comparateur BOM » (BOM client ↔ export Luminovo) — v5.7 : bandeau « version hors ligne » + message clair à l'attribution des supports
+  var APP_VERSION_G = "5.22", APP_DATE_G = "30/11/2026"; // v5.22 : PnP v3.18 — fichier PnP déposé en Excel (.xlsx, .xls, .ods) lu directement, onglet de placement choisi automatiquement et affiché — demande JM, cas Altium 250005_A-ORG (UPS DC THA, carte gestion) — v5.21 : fichier PnP dont les lignes de composants commencent par une colonne vide (texte repassé dans Excel) recalé automatiquement — demande JM, cas TechWay TSE260 — v5.20 : étape 6 — garde-fou « IPN douteux » avant l'attribution, aucun numéro consommé : IPN de plus de 32 caractères, nom de fichier firmware collé à l'IPN (PIC18F26K80I-SS), ou deux IPN de BOM fusionnés en une ligne (C2U2-0603-10V + C2U2-0603-16V). Pas de contrôle sur l'espace : la plupart des MPN fabricant en contiennent. Cas supports 003494 / 004270 / 004287, corrigés en base le 05/11/2026 — v5.19 : PnP v3.16 — fichier dont les noms de colonnes sont inutilisables (en-tête sur 2 lignes avec cellule fusionnée « Origine » au-dessus de X et Y, ligne de séparation ++++) : le repère et la rotation sont devinés d'après le contenu des colonnes ; cas P0742CMP_A2 (526 lignes, 0 lue avant). Corrige au passage les fichiers type SYNOPSIS dont la colonne « Orient. » n'était pas reconnue et dont toutes les rotations tombaient à 0 — v5.18 : PnP v3.15 — un format client enregistré qui sort des coordonnées X/Y toutes à zéro (ses colonnes n'existent pas dans le fichier déposé) est écarté au profit de la détection automatique ; cas RTSYS 03/11/2026, export centroïde « Mid X / Mid Y » lu alors que la fiche client attend « Center-X(mm) » d'Altium — v5.17 : Comparateur BOM v1.4 — BOM PFEIFFER lue (profil dédié, dossier P0711N1 A4) : en-têtes trompeurs remis dans l'ordre (« Part Number » = le repère, « Designation » = le MPN, « Active reference » = les caractéristiques, « Supplier » = le fabricant), « ACCORDING TO CHARACTERISTICS / SP4337 » = case vide (contrôle sur caractéristiques pour toutes les R et C), « Active reference 2/3 » = équivalents acceptés par le client, « Part Reference » (réf. interne client) affichée pour info et jamais source de décision, remarques de la colonne « Comments » remontées et contrôlées ligne par ligne — v5.16 : Comparateur BOM v1.3 — BOM AMG Microwave lue : colonne « Homologation fabricants » = MPN, format « FABRICANT (MPN1, MPN2) » découpé, noms internes client écartés (contrôle sur caractéristiques), valeurs R « 47R / 49R9 / 1K5 » lues dans la désignation, fourniture client Luminovo (Supplier « client ») reconnue (cas CAR0493 B) — v5.15 : étape 6 — attribution bloquée avec message clair si le SO a déjà des supports pour une autre BOM (IPN différents) ; plus d'étiquettes qui ne correspondent pas à la BOM (cas SO2609-518) — v5.14 : Comparateur BOM v1.2 — NC client + non placé chez nous = bloc « Non câblés » (hors compteurs) ; NC d'un seul côté = Erreur (cas SICPA SO2609-492, C45) — v5.10 (Jérôme : tout l'onglet Sens connecteurs du 09/10 reste en v5.10 ; numéros internes 5.11 à 5.13 ci-dessous) — v5.13 : Sens connecteurs v1.3 — plan client PDF : affichage, repérage auto si le plan contient le texte du repère, capture de la zone par connecteur, extrait sur la feuille signée — v5.12 : Sens connecteurs v1.2 — texte « pas de détrompeur » clarifié (c'est la fiche fournisseur qui ne dit rien, pas la datasheet) — v5.11 : Sens connecteurs v1.1 — recherche automatique des fiches DigiKey/Mouser (gratuit, sans IA) pour les connecteurs non connus — v5.10 : onglet « Sens connecteurs » v1.0 — feuille sens des connecteurs (tri depuis la BOM, pièges connus TFML/TFC/TEM, décision + signature méthodes, feuille PDF pour le poste ; chantier 203) — v5.9 : Comparateur BOM v1.1 — BOM client type Altium/RTSYS lue (en-tête sous cartouche, « RefFabricant » collé, caractéristiques dans la Description, références passives incomplètes, ligne de pied écartée, remarques sous le tableau) + export Luminovo « scénario de sourcing » accepté et pièces approuvées reconnues — v5.8 : onglet « Comparateur BOM » (BOM client ↔ export Luminovo) — v5.7 : bandeau « version hors ligne » + message clair à l'attribution des supports
   document.title = "MYCenter Prep \u2014 v" + APP_VERSION_G + " \u2014 " + APP_DATE_G;
   function poser(){
     var h = document.getElementById('hdr-version');
