@@ -1398,6 +1398,37 @@
 #pane-cmp .cx-empty{color:var(--text2);font-size:13px}
 #pane-cmp .cx-notes{margin:0;padding-left:18px;font-size:13.5px;color:var(--text)}
 #pane-cmp .cx-hide{display:none}
+/* v1.5 (04/12/2026, JM) : blocs encadrés couleur avec bandeau teinté, lignes compactes repères | client | chez nous */
+#pane-cmp{--cx-rt:rgba(240,149,149,.10);--cx-rb:rgba(240,149,149,.45);--cx-at:rgba(234,182,118,.10);--cx-ab:rgba(234,182,118,.45);--cx-gt:rgba(134,197,100,.10);--cx-gb:rgba(134,197,100,.45);--cx-bt:rgba(91,196,216,.10);--cx-bb:rgba(91,196,216,.45)}
+#pane-cmp .cx-blk.cx-err,#pane-cmp .cx-blk.cx-warn,#pane-cmp .cx-blk.cx-ok,#pane-cmp .cx-blk.cx-nc,#pane-cmp .cx-blk.cx-note{padding:0 0 12px;border-radius:var(--radius-lg);overflow:hidden;border-left-width:0.5px}
+#pane-cmp .cx-blk.cx-err{border:1px solid var(--cx-rb)} #pane-cmp .cx-blk.cx-warn{border:1px solid var(--cx-ab)} #pane-cmp .cx-blk.cx-ok{border:1px solid var(--cx-gb)}
+#pane-cmp .cx-blk.cx-nc{border:1px solid var(--border2)} #pane-cmp .cx-blk.cx-note{border:1px solid var(--cx-bb)}
+#pane-cmp .cx-blk.cx-err h2,#pane-cmp .cx-blk.cx-warn h2,#pane-cmp .cx-blk.cx-ok h2,#pane-cmp .cx-blk.cx-nc h2,#pane-cmp .cx-blk.cx-note h2{margin:0 0 4px;padding:11px 16px;font-size:15px}
+#pane-cmp .cx-blk.cx-err h2{background:var(--cx-rt)} #pane-cmp .cx-blk.cx-warn h2{background:var(--cx-at)} #pane-cmp .cx-blk.cx-ok h2{background:var(--cx-gt)}
+#pane-cmp .cx-blk.cx-nc h2{background:var(--surface)} #pane-cmp .cx-blk.cx-note h2{background:var(--cx-bt)}
+#pane-cmp .cx-blk.cx-err>*:not(h2),#pane-cmp .cx-blk.cx-warn>*:not(h2),#pane-cmp .cx-blk.cx-ok>*:not(h2),#pane-cmp .cx-blk.cx-nc>*:not(h2),#pane-cmp .cx-blk.cx-note>*:not(h2){margin-left:16px;margin-right:16px}
+#pane-cmp .cx-blk.cx-ok>.cx-btn{margin-top:6px}
+#pane-cmp .cx-card{border:1px solid transparent;padding:14px 18px}
+#pane-cmp .cx-card.cx-err{background:var(--cx-rt);border-color:var(--cx-rb);color:var(--red)}
+#pane-cmp .cx-card.cx-warn{background:var(--cx-at);border-color:var(--cx-ab);color:var(--amber)}
+#pane-cmp .cx-card.cx-ok{background:var(--cx-gt);border-color:var(--cx-gb);color:var(--green)}
+#pane-cmp .cx-card .cx-l{font-size:13px} #pane-cmp .cx-card .cx-n{font-size:30px}
+#pane-cmp .cx-row{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1fr);gap:6px 16px;padding:12px 0;border-top:0.5px solid var(--border);font-size:13px;align-items:start}
+#pane-cmp .cx-row:first-child{border-top:none}
+@media(max-width:800px){#pane-cmp .cx-row{grid-template-columns:minmax(0,1fr)}}
+#pane-cmp .cx-rref{font-family:var(--mono);font-size:13px;color:var(--text);word-break:break-word}
+#pane-cmp .cx-rref small{display:block;font-family:var(--sans);font-size:11px;color:var(--text3);margin-top:2px}
+#pane-cmp .cx-rlab{font-size:11px;color:var(--text3);margin-bottom:2px}
+#pane-cmp .cx-rlab .cx-yes{color:var(--green)} #pane-cmp .cx-rlab .cx-no{color:var(--red)}
+#pane-cmp .cx-rmpn{font-family:var(--mono);font-size:12.5px;color:var(--text);word-break:break-all}
+#pane-cmp .cx-rspec{color:var(--text2);font-size:12.5px;margin-top:1px;word-break:break-word}
+#pane-cmp .cx-row .cx-why{grid-column:2 / 4;margin:2px 0 0}
+#pane-cmp .cx-row details{grid-column:2 / 4;font-size:12px;color:var(--text3)}
+#pane-cmp .cx-row details summary{cursor:pointer;width:max-content}
+#pane-cmp .cx-row details .cx-cmp{margin-top:8px}
+@media(max-width:800px){#pane-cmp .cx-row .cx-why,#pane-cmp .cx-row details{grid-column:auto}}
+#pane-cmp .cx-strict{display:inline-block;font-size:11px;padding:2px 8px;border-radius:var(--radius);background:var(--cx-rt);border:1px solid var(--cx-rb);color:var(--red);margin-left:6px}
+#pane-cmp .cx-strict.cx-hide{display:none}
 </style>
 <div class="pane" id="pane-cmp">
 <div class="cx-wrap">
@@ -1427,6 +1458,7 @@
       <span><i class="ti ti-file-text"></i> BOM client : <b id="cmp-sumClient"></b></span>
       <span><i class="ti ti-file-spreadsheet"></i> Luminovo : <b id="cmp-sumLumi"></b></span>
       <span>Scénario : <select id="cmp-sumSheet"></select></span>
+      <span>Client : <select id="cmp-sumCli"></select><span id="cmp-strict" class="cx-strict cx-hide">MPN strict</span></span>
       <button class="cx-btn" id="cmp-btnEdit"><i class="ti ti-edit"></i> Changer de fichiers</button>
     </div>
   </section>
@@ -1445,12 +1477,12 @@
     </div>
 
     <section class="cx-blk cx-err">
-      <h2><i class="ti ti-alert-octagon"></i>Erreurs — ce qu'on a ne correspond pas à la demande du client</h2>
+      <h2><i class="ti ti-circle-x"></i>Erreurs : on n'achète pas ce que veut le client</h2>
       <div id="cmp-listErr"></div>
     </section>
 
     <section class="cx-blk cx-warn">
-      <h2><i class="ti ti-eye-check"></i>À vérifier — proche, incomplet ou impossible à contrôler seul</h2>
+      <h2><i class="ti ti-alert-triangle"></i>À vérifier : petit doute, à regarder</h2>
       <div id="cmp-listWarn"></div>
     </section>
 
@@ -3215,6 +3247,7 @@ VIAVI	oui		refdes,symbol_x,symbol_y	virgule	refdes	symbol_x	symbol_y	rotation	BO
 
 state.clientDB = [];
 state.matchedClient = null;
+window.ppClientDB = () => state.clientDB || []; // v5.23 : lu par le Comparateur BOM (règle MPN strict)
 
 function parseClientDB(tsv) {
   const lines = tsv.trim().split('\n');
@@ -4103,7 +4136,7 @@ window.aoi_runConvert = runConvert;
 <script>
 /* ---- onglets Methodes v4.0 ---- */
 (function(){
-  var APP_VERSION_G = "5.22", APP_DATE_G = "30/11/2026"; // v5.22 : PnP v3.18 — fichier PnP déposé en Excel (.xlsx, .xls, .ods) lu directement, onglet de placement choisi automatiquement et affiché — demande JM, cas Altium 250005_A-ORG (UPS DC THA, carte gestion) — v5.21 : fichier PnP dont les lignes de composants commencent par une colonne vide (texte repassé dans Excel) recalé automatiquement — demande JM, cas TechWay TSE260 — v5.20 : étape 6 — garde-fou « IPN douteux » avant l'attribution, aucun numéro consommé : IPN de plus de 32 caractères, nom de fichier firmware collé à l'IPN (PIC18F26K80I-SS), ou deux IPN de BOM fusionnés en une ligne (C2U2-0603-10V + C2U2-0603-16V). Pas de contrôle sur l'espace : la plupart des MPN fabricant en contiennent. Cas supports 003494 / 004270 / 004287, corrigés en base le 05/11/2026 — v5.19 : PnP v3.16 — fichier dont les noms de colonnes sont inutilisables (en-tête sur 2 lignes avec cellule fusionnée « Origine » au-dessus de X et Y, ligne de séparation ++++) : le repère et la rotation sont devinés d'après le contenu des colonnes ; cas P0742CMP_A2 (526 lignes, 0 lue avant). Corrige au passage les fichiers type SYNOPSIS dont la colonne « Orient. » n'était pas reconnue et dont toutes les rotations tombaient à 0 — v5.18 : PnP v3.15 — un format client enregistré qui sort des coordonnées X/Y toutes à zéro (ses colonnes n'existent pas dans le fichier déposé) est écarté au profit de la détection automatique ; cas RTSYS 03/11/2026, export centroïde « Mid X / Mid Y » lu alors que la fiche client attend « Center-X(mm) » d'Altium — v5.17 : Comparateur BOM v1.4 — BOM PFEIFFER lue (profil dédié, dossier P0711N1 A4) : en-têtes trompeurs remis dans l'ordre (« Part Number » = le repère, « Designation » = le MPN, « Active reference » = les caractéristiques, « Supplier » = le fabricant), « ACCORDING TO CHARACTERISTICS / SP4337 » = case vide (contrôle sur caractéristiques pour toutes les R et C), « Active reference 2/3 » = équivalents acceptés par le client, « Part Reference » (réf. interne client) affichée pour info et jamais source de décision, remarques de la colonne « Comments » remontées et contrôlées ligne par ligne — v5.16 : Comparateur BOM v1.3 — BOM AMG Microwave lue : colonne « Homologation fabricants » = MPN, format « FABRICANT (MPN1, MPN2) » découpé, noms internes client écartés (contrôle sur caractéristiques), valeurs R « 47R / 49R9 / 1K5 » lues dans la désignation, fourniture client Luminovo (Supplier « client ») reconnue (cas CAR0493 B) — v5.15 : étape 6 — attribution bloquée avec message clair si le SO a déjà des supports pour une autre BOM (IPN différents) ; plus d'étiquettes qui ne correspondent pas à la BOM (cas SO2609-518) — v5.14 : Comparateur BOM v1.2 — NC client + non placé chez nous = bloc « Non câblés » (hors compteurs) ; NC d'un seul côté = Erreur (cas SICPA SO2609-492, C45) — v5.10 (Jérôme : tout l'onglet Sens connecteurs du 09/10 reste en v5.10 ; numéros internes 5.11 à 5.13 ci-dessous) — v5.13 : Sens connecteurs v1.3 — plan client PDF : affichage, repérage auto si le plan contient le texte du repère, capture de la zone par connecteur, extrait sur la feuille signée — v5.12 : Sens connecteurs v1.2 — texte « pas de détrompeur » clarifié (c'est la fiche fournisseur qui ne dit rien, pas la datasheet) — v5.11 : Sens connecteurs v1.1 — recherche automatique des fiches DigiKey/Mouser (gratuit, sans IA) pour les connecteurs non connus — v5.10 : onglet « Sens connecteurs » v1.0 — feuille sens des connecteurs (tri depuis la BOM, pièges connus TFML/TFC/TEM, décision + signature méthodes, feuille PDF pour le poste ; chantier 203) — v5.9 : Comparateur BOM v1.1 — BOM client type Altium/RTSYS lue (en-tête sous cartouche, « RefFabricant » collé, caractéristiques dans la Description, références passives incomplètes, ligne de pied écartée, remarques sous le tableau) + export Luminovo « scénario de sourcing » accepté et pièces approuvées reconnues — v5.8 : onglet « Comparateur BOM » (BOM client ↔ export Luminovo) — v5.7 : bandeau « version hors ligne » + message clair à l'attribution des supports
+  var APP_VERSION_G = "5.23", APP_DATE_G = "04/12/2026"; // v5.23 : Comparateur BOM v1.5 — erreur seulement quand c'en est vraiment une : MPN client différent sur une R / C / L → contrôle des caractéristiques (erreur si valeur, boîtier, tension… ne collent pas) ; « équivalent : Oui » du client lu comme une autorisation (et plus comme une référence) → équivalent accepté ; client MPN strict (base clients, colonne MPN_strict, choix du client dans la barre) ou version automobile demandée → à vérifier ; même pièce avec deux suffixes d'emballage (KEMET 7800 / TU) → conforme ; nouvel affichage (blocs encadrés couleur, lignes compactes, détail repliable) — demande JM, cas C1/C5 et C2/C6 — v5.22 : PnP v3.18 — fichier PnP déposé en Excel (.xlsx, .xls, .ods) lu directement, onglet de placement choisi automatiquement et affiché — demande JM, cas Altium 250005_A-ORG (UPS DC THA, carte gestion) — v5.21 : fichier PnP dont les lignes de composants commencent par une colonne vide (texte repassé dans Excel) recalé automatiquement — demande JM, cas TechWay TSE260 — v5.20 : étape 6 — garde-fou « IPN douteux » avant l'attribution, aucun numéro consommé : IPN de plus de 32 caractères, nom de fichier firmware collé à l'IPN (PIC18F26K80I-SS), ou deux IPN de BOM fusionnés en une ligne (C2U2-0603-10V + C2U2-0603-16V). Pas de contrôle sur l'espace : la plupart des MPN fabricant en contiennent. Cas supports 003494 / 004270 / 004287, corrigés en base le 05/11/2026 — v5.19 : PnP v3.16 — fichier dont les noms de colonnes sont inutilisables (en-tête sur 2 lignes avec cellule fusionnée « Origine » au-dessus de X et Y, ligne de séparation ++++) : le repère et la rotation sont devinés d'après le contenu des colonnes ; cas P0742CMP_A2 (526 lignes, 0 lue avant). Corrige au passage les fichiers type SYNOPSIS dont la colonne « Orient. » n'était pas reconnue et dont toutes les rotations tombaient à 0 — v5.18 : PnP v3.15 — un format client enregistré qui sort des coordonnées X/Y toutes à zéro (ses colonnes n'existent pas dans le fichier déposé) est écarté au profit de la détection automatique ; cas RTSYS 03/11/2026, export centroïde « Mid X / Mid Y » lu alors que la fiche client attend « Center-X(mm) » d'Altium — v5.17 : Comparateur BOM v1.4 — BOM PFEIFFER lue (profil dédié, dossier P0711N1 A4) : en-têtes trompeurs remis dans l'ordre (« Part Number » = le repère, « Designation » = le MPN, « Active reference » = les caractéristiques, « Supplier » = le fabricant), « ACCORDING TO CHARACTERISTICS / SP4337 » = case vide (contrôle sur caractéristiques pour toutes les R et C), « Active reference 2/3 » = équivalents acceptés par le client, « Part Reference » (réf. interne client) affichée pour info et jamais source de décision, remarques de la colonne « Comments » remontées et contrôlées ligne par ligne — v5.16 : Comparateur BOM v1.3 — BOM AMG Microwave lue : colonne « Homologation fabricants » = MPN, format « FABRICANT (MPN1, MPN2) » découpé, noms internes client écartés (contrôle sur caractéristiques), valeurs R « 47R / 49R9 / 1K5 » lues dans la désignation, fourniture client Luminovo (Supplier « client ») reconnue (cas CAR0493 B) — v5.15 : étape 6 — attribution bloquée avec message clair si le SO a déjà des supports pour une autre BOM (IPN différents) ; plus d'étiquettes qui ne correspondent pas à la BOM (cas SO2609-518) — v5.14 : Comparateur BOM v1.2 — NC client + non placé chez nous = bloc « Non câblés » (hors compteurs) ; NC d'un seul côté = Erreur (cas SICPA SO2609-492, C45) — v5.10 (Jérôme : tout l'onglet Sens connecteurs du 09/10 reste en v5.10 ; numéros internes 5.11 à 5.13 ci-dessous) — v5.13 : Sens connecteurs v1.3 — plan client PDF : affichage, repérage auto si le plan contient le texte du repère, capture de la zone par connecteur, extrait sur la feuille signée — v5.12 : Sens connecteurs v1.2 — texte « pas de détrompeur » clarifié (c'est la fiche fournisseur qui ne dit rien, pas la datasheet) — v5.11 : Sens connecteurs v1.1 — recherche automatique des fiches DigiKey/Mouser (gratuit, sans IA) pour les connecteurs non connus — v5.10 : onglet « Sens connecteurs » v1.0 — feuille sens des connecteurs (tri depuis la BOM, pièges connus TFML/TFC/TEM, décision + signature méthodes, feuille PDF pour le poste ; chantier 203) — v5.9 : Comparateur BOM v1.1 — BOM client type Altium/RTSYS lue (en-tête sous cartouche, « RefFabricant » collé, caractéristiques dans la Description, références passives incomplètes, ligne de pied écartée, remarques sous le tableau) + export Luminovo « scénario de sourcing » accepté et pièces approuvées reconnues — v5.8 : onglet « Comparateur BOM » (BOM client ↔ export Luminovo) — v5.7 : bandeau « version hors ligne » + message clair à l'attribution des supports
   document.title = "MYCenter Prep \u2014 v" + APP_VERSION_G + " \u2014 " + APP_DATE_G;
   function poser(){
     var h = document.getElementById('hdr-version');
@@ -4245,8 +4278,19 @@ const CMP_CORE = (() => {
       if (suf === 'A' && side === 'us' && TVS_RE.test(a)) return { level: 'ok', how: 'pack', msg: 'Version « A » : tolérance de tension plus serrée' };
       return { level: 'warn', msg: 'MPN proche mais suffixe différent (« ' + suf + ' ») — vérifier que c\'est la même pièce' };
     }
+    // v1.5 (04/12/2026, JM) : même base, deux suffixes d'emballage différents (KEMET …PAC7800 / …PACTU)
+    let p = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++;
+    if (p >= 10) {
+      const sa = a.slice(p), sb = b.slice(p);
+      const isPack = s => PACK_SUFFIX.includes(s) || PACK_SUFFIX2.includes(s) || /^\d{4}$/.test(s);
+      if (/AUTO/.test(sa) && !/AUTO/.test(sb)) return { level: 'warn', msg: 'Même base, mais le client demande la version automobile (« ' + sa + ' ») et la nôtre est standard (« ' + sb + ' »)' };
+      if (isPack(sa) && isPack(sb)) return { level: 'ok', how: 'pack', msg: 'Même pièce, seul l\'emballage change (' + sa + ' → ' + sb + ')' };
+    }
     return { level: 'err', msg: 'Autre MPN que celui demandé' };
   }
+  const PACK_SUFFIX2 = ['TU', 'TA', 'TB', 'TL', 'AC', 'TRLF', 'REELLF', 'LF'];
+  // v1.5 : version automobile demandée par le client (KEMET « AUTO », mention AEC-Q dans la description)
+  const isAutoGrade = (mpn, txt) => /AUTO/.test(mpnKey(mpn)) || /AEC-?Q\s?\d/i.test(norm(txt));
 
   // ---------- Lecture BOM client ----------
   const COLS = {
@@ -4366,7 +4410,14 @@ const CMP_CORE = (() => {
     const head = (aoa[hi] || []).map(norm);
     const CAND_RE = /mpn|part ?n(umber|o)|p\/n|\bpn\b|comment|ref(erence)? ?(fab|constr|manuf)|manufacturer ?(part|ref)|mfr|mfg|source|altern|\balt\b|equivalent|supplier ?part|order ?(code|n)|digi|mouser|farnell|rs ?(pro|comp)|tme\b|value|valeur/i;
     const SKIP = [map.ref, map.qty, map.fp, map.desc, map.dnp, map.manuf, map.tol, map.ppm, map.volt, map.diel];
-    const candCols = head.map((h, i) => ({ h, i })).filter(x => x.h && !SKIP.includes(x.i) && (x.i === map.mpn || CAND_RE.test(low(x.h))));
+    // v1.5 (04/12/2026, JM) : colonne « équivalent » remplie de Oui / Non = autorisation du client, pas une référence de pièce
+    const YN_RE = /^(oui|non|yes|no|y|n|o|x|ok|nok|1|0|true|false|vrai|faux)$/i;
+    const body = aoa.slice(hi + 1).filter(r => isRefCell(norm((r || [])[m0ref])));
+    const equivCol = head.findIndex((h, i) => h && !SKIP.includes(i) && i !== map.mpn && /equi|altern|subst|second ?source/i.test(low(h)) && (() => {
+      const v = body.map(r => norm(r[i])).filter(Boolean); return v.length > 0 && v.filter(x => YN_RE.test(x)).length >= v.length * 0.8; })());
+    if (equivCol >= 0) map.equiv = equivCol;
+    const candCols = head.map((h, i) => ({ h, i })).filter(x => x.h && !SKIP.includes(x.i) && x.i !== map.equiv && (x.i === map.mpn || CAND_RE.test(low(x.h))));
+    const ynVal = v => { v = low(v); return /^(oui|yes|y|o|x|ok|1|true|vrai)$/.test(v) ? 'oui' : /^(non|no|n|nok|0|false|faux)$/.test(v) ? 'non' : ''; };
     const rows = [];
     aoa.slice(hi + 1).forEach((r, i) => {
       const g = k => map[k] != null ? norm(r[map[k]]) : '';
@@ -4375,6 +4426,7 @@ const CMP_CORE = (() => {
       if (!refs.some(x => /^[A-Z]{1,4}\d{1,4}$/.test(x))) return; // ligne de pied / texte libre
       rows.push({ idx: rows.length, line: hi + 2 + i, refs, qty: g('qty'), value: g('value'), fp: g('fp'), mpn: g('mpn'),
         manuf: g('manuf'), tol: g('tol'), ppm: g('ppm'), volt: g('volt'), diel: g('diel'), desc: g('desc'), dnp: g('dnp'),
+        equiv: map.equiv != null ? ynVal(r[map.equiv]) : '', equivCol: map.equiv != null ? head[map.equiv] : '',
         cands: candCols.map(x => ({ col: x.h, val: norm(r[x.i]), isMpn: x.i === map.mpn, isValue: x.i === map.value && !map.valueFromComment })).filter(x => x.val && x.val !== '*') });
       const row = rows[rows.length - 1], k0 = refKind(row.refs[0]);
       if (row.mpn && /\([^)]*\)/.test(row.mpn)) splitHomologation(row, head[map.mpn]);
@@ -4601,7 +4653,28 @@ const CMP_CORE = (() => {
   function lumiNC(l) { return !l || (!l.mpn && !l.ipn) || NC_PHRASE.test(l.mount || ''); }
 
   // ---------- Comparaison globale ----------
-  function compare(clientRows, lumiRows, notes) {
+  // v1.5 (04/12/2026, JM) : MPN client ≠ notre MPN sur une R / C / L → on regarde les caractéristiques.
+  // Erreur seulement si quelque chose ne colle pas (valeur, boîtier, tension trop basse…) ; sinon :
+  //   client « équivalent : Oui » et non strict → conforme (équivalent accepté)
+  //   client MPN strict, pas de « Oui », ou version automobile demandée → à vérifier
+  //   client « équivalent : Non » → erreur
+  function equivCheck(c, l, kind, asked, opts) {
+    const s = checkSpecs(c, l, kind), r = { level: 'ok', msgs: [], notes: s.notes.slice() };
+    const vu = s.ok.length ? ' (vérifié : ' + s.ok.join(', ') + ')' : '';
+    const autre = 'Autre référence que celle demandée (' + asked + ')';
+    if (s.err.length) { r.level = 'err'; r.msgs.push(autre + ' et les caractéristiques ne collent pas', ...s.err); r.warn = s.warn; return r; }
+    if (s.warn.length) { r.level = 'warn'; r.msgs.push(autre + ' : caractéristiques à confirmer', ...s.warn); return r; }
+    if (c.equiv === 'non') { r.level = 'err'; r.msgs.push(autre + ' alors que le client refuse les équivalents (« ' + (c.equivCol || 'équivalent') + ' : Non »)' + vu); return r; }
+    if (opts.strict) { r.level = 'warn'; r.msgs.push('Client MPN strict : autre référence que celle demandée (' + asked + '), même si les caractéristiques collent' + vu); return r; }
+    if (isAutoGrade(asked, c.desc + ' ' + (c.comment || '')) && !isAutoGrade(l.mpn, l.desc)) {
+      r.level = 'warn'; r.msgs.push('Mêmes caractéristiques' + vu + ', mais le client demande une version automobile (' + asked + ') et la nôtre est standard'); return r; }
+    if (c.equiv === 'oui') { r.msgs.push('Équivalent accepté par le client (« ' + (c.equivCol || 'équivalent') + ' : Oui ») : mêmes caractéristiques' + vu); r.how = 'equiv'; return r; }
+    r.level = 'warn'; r.msgs.push('Mêmes caractéristiques' + vu + ', mais le client n\'a pas écrit qu\'il accepte un équivalent (' + asked + ' demandé)');
+    return r;
+  }
+
+  function compare(clientRows, lumiRows, notes, opts) {
+    opts = opts || {};
     const pn = parseNotes(notes);
     const lumiByRef = new Map();
     lumiRows.forEach(l => l.refs.forEach(r => lumiByRef.set(r, l)));
@@ -4633,8 +4706,16 @@ const CMP_CORE = (() => {
             out.how = 'approved';
             if (l.note) out.notes.push('Note Luminovo : ' + l.note);
           } else if (cm.warn) out.warn.push(cm.warn.msg + (cm.warn.cand.isMpn ? '' : ' (colonne « ' + cm.warn.cand.col + ' » : ' + cm.warn.cand.val + ')'));
-          else if (cm.refs.length > 1) out.err.push('Aucune des références du client ne correspond à notre MPN (' + (l.mpn || 'aucun') + '). Le client indique : ' + cm.refs.map(x => x.val + ' (' + x.col + ')').join(' ; '));
-          else { const m = compareMpn(c.mpn || cm.refs[0].val, l.mpn); out[m.level].push(m.msg); }
+          else {
+            const m = cm.refs.length > 1
+              ? { level: 'err', msg: 'Aucune des références du client ne correspond à notre MPN (' + (l.mpn || 'aucun') + '). Le client indique : ' + cm.refs.map(x => x.val + ' (' + x.col + ')').join(' ; ') }
+              : compareMpn(c.mpn || cm.refs[0].val, l.mpn);
+            if (m.level === 'err' && l.mpn && (kind === 'R' || kind === 'C' || kind === 'L')) {
+              const q = equivCheck(c, l, kind, asked, opts);
+              out[q.level].push(...q.msgs); if (q.warn) out.warn.push(...q.warn); out.notes.push(...q.notes);
+              if (q.how) out.how = q.how;
+            } else { out[m.level].push(m.msg); if (m.how) out.how = m.how; }
+          }
         } else if (kind === 'R' || kind === 'C' || kind === 'L') {
           const s = checkSpecs(c, l, kind);
           out.err.push(...s.err); out.warn.push(...s.warn); out.notes.push(...s.notes);
@@ -4699,7 +4780,7 @@ const aoa = (wb, name) => XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1,
 
 async function loadClient(file) {
   try {
-    showMsg('');
+    showMsg(''); state.cliChosen = false;
     const wb = await readFile(file);
     let parsed = null, err = null;
     for (const n of wb.SheetNames) { try { parsed = CMP_CORE.readClient(aoa(wb, n)); break; } catch (e) { err = e; } }
@@ -4736,12 +4817,30 @@ function wireDrop(dropId, inputId, fn) {
   d.ondrop = e => { e.preventDefault(); d.classList.remove('cx-over'); e.dataTransfer.files[0] && fn(e.dataTransfer.files[0]); };
 }
 
+// v1.5 (04/12/2026, JM) : client lu dans la base clients de MYCenter Prep (colonne MPN_strict du Google Sheet)
+function clientList() {
+  const db = (window.ppClientDB ? window.ppClientDB() : []).filter(c => c.nom);
+  const seen = new Map(); db.forEach(c => { const k = c.nom.toUpperCase(); if (!seen.has(k) || c.mpnStrict) seen.set(k, c); });
+  return [...seen.values()].sort((a, b) => a.nom.localeCompare(b.nom));
+}
+function fillClients() {
+  const list = clientList(), sel = $('sumCli'), prev = sel.value;
+  const hay = (state.clientName + ' ' + state.lumiName + ' ' + (state.client ? state.client.notes.join(' ') : '')).toUpperCase();
+  const found = list.filter(c => hay.includes(c.nom.toUpperCase())).sort((a, b) => b.nom.length - a.nom.length)[0];
+  sel.innerHTML = '<option value="">Client non reconnu</option>' + list.map(c => '<option value="' + esc(c.nom) + '">' + esc(c.nom) + (c.mpnStrict ? ' (MPN strict)' : '') + '</option>').join('');
+  sel.value = state.cliChosen ? prev : (found ? found.nom : '');
+}
+function currentClient() { const v = $('sumCli').value; return v ? clientList().find(c => c.nom === v) || null : null; }
+
 function run() {
   if (!state.client || !state.lumiWb) return;
+  if (!state.cliChosen) fillClients();
   try {
     showMsg('');
     const lumi = CMP_CORE.readLumi(aoa(state.lumiWb, $('sumSheet').value));
-    const res = CMP_CORE.compare(state.client.rows, lumi, state.client.notes);
+    const cli = currentClient();
+    hide('strict', !(cli && cli.mpnStrict));
+    const res = CMP_CORE.compare(state.client.rows, lumi, state.client.notes, { strict: !!(cli && cli.mpnStrict) });
     $('sumClient').textContent = state.clientName;
     $('sumLumi').textContent = state.lumiName;
     hide('filesBlk', true); hide('filesSum', false);
@@ -4778,6 +4877,24 @@ function lumiSide(l) {
     ['IPN', l.ipn.replace(/\s*[;\n]\s*/g, ' / '), 1], ['MPN', l.mpn, 1], ['Boîtier', l.pkg], ['Montage', l.mount],
     ['Description', l.desc], ['Notes PP', l.note]]) + '</div>';
 }
+function specTxt(arr) { return arr.filter(x => x && String(x).trim() && String(x).trim() !== '*').join(' · '); }
+function rowHtml(r) {
+  const c = r.client, l = r.lumi, li = [];
+  r.err.forEach(t => li.push('<li class="cx-e"><i class="ti ti-x"></i>' + esc(t) + '</li>'));
+  r.warn.forEach(t => li.push('<li class="cx-w"><i class="ti ti-alert-triangle"></i>' + esc(t) + '</li>'));
+  r.notes.forEach(t => li.push('<li class="cx-i"><i class="ti ti-info-circle"></i>' + esc(t) + '</li>'));
+  r.ok.forEach(t => li.push('<li class="cx-i" style="color:var(--green)"><i class="ti ti-check"></i>' + esc(t) + '</li>'));
+  const eq = c && c.equiv ? ' · <span class="' + (c.equiv === 'oui' ? 'cx-yes' : 'cx-no') + '">' + esc(c.equivCol || 'équivalent') + ' : ' + (c.equiv === 'oui' ? 'Oui' : 'Non') + '</span>' : '';
+  const cs = c ? specTxt([c.value, CMP_CORE.parsePkgFootprint(c.fp) || c.fp, c.volt, c.diel, c.tol, c.ppm, c.manuf]) || c.desc : '';
+  const ls = l ? specTxt([l.pkg, (l.desc || '').length > 110 ? l.desc.slice(0, 107) + '…' : l.desc]) : '';
+  const cHtml = c ? '<div class="cx-rlab">Client · ligne ' + c.line + eq + '</div>' + (c.mpn ? '<div class="cx-rmpn">' + esc(c.mpn) + '</div>' : '') + '<div class="cx-rspec">' + esc(cs) + '</div>'
+                  : '<div class="cx-rlab">Client</div><div class="cx-rspec">Absent de la BOM client</div>';
+  const lHtml = l ? '<div class="cx-rlab">Chez nous' + (l.ipn ? ' · IPN ' + esc(l.ipn.replace(/\s*[;\n]\s*/g, ' / ')) : '') + '</div>' + (l.mpn ? '<div class="cx-rmpn">' + esc(l.mpn) + '</div>' : '') + '<div class="cx-rspec">' + esc(ls) + '</div>'
+                  : '<div class="cx-rlab">Chez nous</div><div class="cx-rspec">Absent de Luminovo</div>';
+  return '<div class="cx-row"><div class="cx-rref">' + esc(r.refs.slice(0, 4).join(', ')) + (r.refs.length > 4 ? ' +' + (r.refs.length - 4) : '') +
+    '<small>' + r.refs.length + ' repère' + (r.refs.length > 1 ? 's' : '') + '</small></div><div>' + cHtml + '</div><div>' + lHtml + '</div>' +
+    '<ul class="cx-why">' + li.join('') + '</ul><details><summary>Détail des deux lignes</summary><div class="cx-cmp">' + clientSide(c) + lumiSide(l) + '</div></details></div>';
+}
 function lineHtml(r) {
   const li = [];
   r.err.forEach(t => li.push('<li class="cx-e"><i class="ti ti-x"></i>' + esc(t) + '</li>'));
@@ -4795,19 +4912,17 @@ function render(res) {
   $('listNc').textContent = ncRefs.join(', ');
   hide('ncBlk', !ncRefs.length);
   $('nErr').textContent = nb(E.length); $('nWarn').textContent = nb(W.length); $('nOk').textContent = nb(O.length);
-  $('listErr').innerHTML = E.length ? E.map(lineHtml).join('') : '<div class="cx-empty">Aucune erreur trouvée.</div>';
-  $('listWarn').innerHTML = W.length ? W.map(lineHtml).join('') : '<div class="cx-empty">Rien à vérifier.</div>';
+  $('listErr').innerHTML = E.length ? E.map(rowHtml).join('') : '<div class="cx-empty" style="padding:10px 0">Aucune erreur trouvée.</div>';
+  $('listWarn').innerHTML = W.length ? W.map(rowHtml).join('') : '<div class="cx-empty" style="padding:10px 0">Rien à vérifier.</div>';
   const by = h => O.filter(r => r.how === h).length;
   const accepted = O.filter(r => r.notes.length).length;
   $('okStats').innerHTML =
     '<span><b>' + by('mpn') + '</b> lignes : même MPN que le client</span>' +
     '<span><b>' + by('pack') + '</b> lignes : même pièce, autre conditionnement</span>' +
     '<span><b>' + by('specs') + '</b> lignes sans MPN client : toutes les caractéristiques demandées vérifiées</span>' +
+    (by('equiv') ? '<span><b>' + by('equiv') + '</b> lignes : équivalent accepté par le client, mêmes caractéristiques</span>' : '') +
     (accepted ? '<span style="width:100%;font-size:12.5px">dont ' + accepted + ' avec un écart accepté (ex. COG → X7R, ou meilleur que demandé)</span>' : '');
-  $('listOk').innerHTML = '<table class="cx-oklist"><thead><tr><th style="width:22%">Repères</th><th style="width:26%">Demande client</th><th style="width:22%">Chez nous</th><th>Contrôle</th></tr></thead><tbody>' +
-    O.map(r => '<tr><td class="cx-mono">' + esc(r.refs.slice(0, 3).join(', ')) + (r.refs.length > 3 ? ' +' + (r.refs.length - 3) : '') + '</td><td>' +
-      esc(r.client.mpn || [r.client.value, CMP_CORE.parsePkgFootprint(r.client.fp), r.client.volt, r.client.diel, r.client.tol, r.client.ppm].filter(x => x && x !== '*').join(' · ')) +
-      '</td><td class="cx-mono">' + esc(r.lumi.mpn) + '</td><td>' + esc([...r.ok, ...r.notes].join(' — ')) + '</td></tr>').join('') + '</tbody></table>';
+  $('listOk').innerHTML = O.map(rowHtml).join('');
   hide('listOk', true);
   $('btnOk').querySelector('span').textContent = 'Voir les lignes conformes';
   hide('results', false);
@@ -4818,6 +4933,7 @@ function init() {
   wireDrop('dropLumi', 'fileLumi', loadLumi);
   $('btnEdit').onclick = () => { hide('filesBlk', false); hide('filesSum', true); };
   $('sumSheet').onchange = run;
+  $('sumCli').onchange = () => { state.cliChosen = true; run(); };
   $('btnOk').onclick = () => {
     const l = $('listOk'); l.classList.toggle('cx-hide');
     $('btnOk').querySelector('span').textContent = l.classList.contains('cx-hide') ? 'Voir les lignes conformes' : 'Masquer les lignes conformes';
