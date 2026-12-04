@@ -8,22 +8,22 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css">
 <style>
-  /* v5.25 (04/12/2026) : charte fond blanc des applis PP, palette de FabStory */
+  /* v5.26 (04/12/2026, JM) : retour au thème sombre (le fond blanc de la v5.25 est retiré) */
   :root {
-    --bg: #f6f7f9;
-    --surface: #ffffff;
-    --surface2: #eef1f5;
-    --border: #dde3ec;
-    --border2: #c8d2e0;
-    --text: #1c2430;
-    --text2: #5b6b80;
-    --text3: #8b98ab;
-    --blue: #E07812;
-    --blue-bg: #FDF0E1;
-    --pp-blue: #1B7A8F;
-    --green: #4d9938;         --green-bg: #EAF3DE;  --green-badge: #3B6D11;
-    --amber: #b07219;         --amber-bg: #FAEEDA;  --amber-badge: #854F0B;
-    --red: #c04545;           --red-bg: #FCEBEB;    --red-badge: #A32D2D;
+    --bg: #0a0c12;
+    --surface: #1a2030;
+    --surface2: #161b27;
+    --border: #262e42;
+    --border2: #333d55;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --blue: #F07B1F;
+    --blue-bg: #2a1f10;
+    --pp-blue: #5BC4D8;
+    --green: #86c564;         --green-bg: #EAF3DE;  --green-badge: #3B6D11;
+    --amber: #eab676;         --amber-bg: #FAEEDA;  --amber-badge: #854F0B;
+    --red: #f09595;           --red-bg: #FCEBEB;    --red-badge: #A32D2D;
     --pink: #ED93B1;          --pink-bg: #FBEAF0;   --pink-badge: #993556;
     --radius: 6px;
     --radius-lg: 10px;
@@ -52,8 +52,8 @@
 
   .logo { display:flex; align-items:center; gap:9px; flex-shrink: 0; }
   .logo-text { display:flex; align-items:center; gap:0; font-size:13px; font-weight:500; }
-  .logo-text .lt { color:var(--text); }
-  .logo-text .ls { color:var(--text3); margin:0 3px; }
+  .logo-text .lt { color:#fff; }
+  .logo-text .ls { color:#444; margin:0 3px; }
   .logo-text .lo { color:var(--blue); }
   .hdr-note { font-size: 11px; color: var(--text3); font-family: var(--mono); }
 
@@ -570,8 +570,8 @@
   }
 #pane-aoi .logo{ display:flex; align-items:center; gap:9px; }
 #pane-aoi .logo-text{ display:flex; align-items:center; gap:0; font-size:13px; font-weight:500; }
-#pane-aoi .logo-text .lt{ color:var(--text); }
-#pane-aoi .logo-text .ls{ color:var(--text3); margin:0 3px; }
+#pane-aoi .logo-text .lt{ color:#fff; }
+#pane-aoi .logo-text .ls{ color:#444; margin:0 3px; }
 #pane-aoi .logo-text .lo{ color:var(--blue); }
 #pane-aoi .hdr-note{ font-size: 11px; color: var(--text3); font-family: var(--mono); }
 #pane-aoi header h1{ font-size: 15px; font-weight: 600; }
@@ -736,26 +736,26 @@
 #pane-aoi ::-webkit-scrollbar-track{ background: transparent; }
 #pane-aoi ::-webkit-scrollbar-thumb{ background: var(--border); border-radius: 3px; }</style>
 <style>/* ===== Expert (portee limitee a son panneau) ===== */
-#pane-exp{--bg: #f6f7f9;
-    --surface: #ffffff;
-    --surface2: #eef1f5;
-    --border: #dde3ec;
-    --accent: #E07812;
-    --accent-bg: #FDF0E1;
-    --blue: #1B7A8F;
-    --text: #1c2430;
-    --text2: #5b6b80;
-    --text3: #8b98ab;
-    --green: #4d9938; --green-bg: #EAF3DE; --green-badge: #3B6D11;
-    --amber: #b07219; --amber-bg: #FAEEDA; --amber-badge: #854F0B;
-    --red: #c04545;   --red-bg: #FCEBEB;   --red-badge: #A32D2D;
+#pane-exp{--bg: #0a0c12;
+    --surface: #1a2030;
+    --surface2: #161b27;
+    --border: #262e42;
+    --accent: #F07B1F;
+    --accent-bg: #2a1f10;
+    --blue: #5BC4D8;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --green: #86c564; --green-bg: #EAF3DE; --green-badge: #3B6D11;
+    --amber: #eab676; --amber-bg: #FAEEDA; --amber-badge: #854F0B;
+    --red: #f09595;   --red-bg: #FCEBEB;   --red-badge: #A32D2D;
     --radius: 6px;
     --mono: "SF Mono","Cascadia Code",Consolas,monospace;
     --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;}
 #pane-exp *{ box-sizing: border-box; margin: 0; padding: 0; }
 #pane-exp{ background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; font-size: 13px; }
 #pane-exp header{
-    background: #ffffff;
+    background: #0f1117;
     border-bottom: 1px solid var(--border);
     padding: 0 32px;
     height: 52px;
@@ -765,8 +765,8 @@
   }
 #pane-exp .logo-wrap{ display: flex; align-items: center; gap: 10px; }
 #pane-exp .logo-text{ display: flex; align-items: center; gap: 0; font-size: 13px; font-weight: 500; }
-#pane-exp .logo-text .lt{ color: var(--text); }
-#pane-exp .logo-text .ls{ color: var(--text3); margin: 0 4px; }
+#pane-exp .logo-text .lt{ color: #fff; }
+#pane-exp .logo-text .ls{ color: #444; margin: 0 4px; }
 #pane-exp .logo-text .lo{ color: var(--accent); }
 #pane-exp main{ padding: 28px 32px; max-width: min(96vw, 1200px); }
 #pane-exp .section-title{
@@ -884,26 +884,26 @@
 #pane-exp ::-webkit-scrollbar-track{ background: transparent; }
 #pane-exp ::-webkit-scrollbar-thumb{ background: var(--border); border-radius: 3px; }</style>
 <style id="theme-v525">
-/* ===== v5.25 (04/12/2026, JM) : un coup de frais, fond blanc (charte PP), onglets à icônes, étapes numérotées, libellés lisibles ===== */
-header{background:var(--surface);padding:14px 32px}
+/* ===== v5.25 (04/12/2026, JM) : un coup de frais, onglets à icônes, étapes numérotées, libellés lisibles (v5.26 : gardé, en thème sombre) ===== */
+header{padding:16px 32px}
 header span.subtitle,.hdr-note{font-family:var(--sans)}
 .hdr-note{font-size:12px}
-nav.tabs{background:var(--surface);border-bottom:1px solid var(--border);padding:0 22px}
+nav.tabs{border-bottom:1px solid var(--border);padding:0 22px}
 .tabs button{padding:12px 16px;font-size:14px;font-family:var(--sans);display:inline-flex;align-items:center;gap:7px}
 .tabs button i{font-size:17px}
 .pipeline{margin:22px 0 0;padding:0 40px}
 .step{border:none;background:transparent;padding:6px 4px;font-family:var(--sans);font-size:13px;gap:8px}
 .step-dot{width:24px;height:24px;border-radius:50%;background:var(--surface2);color:var(--text3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex-shrink:0}
 .step.active{color:var(--blue);font-weight:500} .step.active .step-dot{background:#F8952D;color:#fff}
-.step.done{color:var(--green-badge)} .step.done .step-dot{background:var(--green-bg);color:transparent;position:relative}
-.step.done .step-dot::after{content:"\2713";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--green-badge);font-size:13px}
+.step.done{color:var(--green)} .step.done .step-dot{background:rgba(134,197,100,.18);color:transparent;position:relative}
+.step.done .step-dot::after{content:"\2713";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--green);font-size:13px}
 .arrow{flex:1;min-width:18px;background:var(--border2);margin:0 6px}
 .card{border-radius:12px;border:1px solid var(--border)}
 .card-label,.section-title{font-family:var(--sans);letter-spacing:0;text-transform:none;font-size:12px}
 .card h2{font-weight:500}
-.drop-zone{border:1.5px dashed var(--border2);border-radius:10px;background:var(--bg)}
+.drop-zone{border:1.5px dashed var(--border2);border-radius:10px;background:rgba(255,255,255,.015)}
 .drop-zone:hover,.drop-zone.dragover{background:var(--blue-bg)}
-.drop-zone.loaded{border-style:solid;background:#f6faf2}
+.drop-zone.loaded{border-style:solid;background:rgba(134,197,100,.06)}
 i.drop-icon{font-size:30px;color:var(--text3);font-style:normal}
 .drop-zone.loaded i.drop-icon{color:var(--green)}
 .gsheet-bar{border-radius:12px}
@@ -944,18 +944,18 @@ i.drop-icon{font-size:30px;color:var(--text3);font-style:normal}
     if (box) return box;
     box = document.createElement('div');
     box.id = 'pp-gate';
-    box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#f6f7f9;display:none;'
+    box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#0a0c12;display:none;'
       + 'align-items:center;justify-content:center;padding:20px;'
       + 'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif';
     box.innerHTML =
-      '<div style="background:#fff;border:1px solid #dde3ec;border-radius:12px;padding:26px;max-width:380px;width:100%">'
+      '<div style="background:#1a2030;border:1px solid #262e42;border-radius:10px;padding:26px;max-width:380px;width:100%">'
       + '<div style="font-size:13px;font-weight:500;margin-bottom:14px">'
-      +   '<span style="color:#1c2430">PROTO PROCESS</span><span style="color:#8b98ab;margin:0 3px">/</span>'
+      +   '<span style="color:#fff">PROTO PROCESS</span><span style="color:#444;margin:0 3px">/</span>'
       +   '<span style="color:#F07B1F">Acces</span></div>'
-      + '<div style="font-size:12.5px;color:#5b6b80;line-height:1.55;margin-bottom:16px">'
+      + '<div style="font-size:12.5px;color:#94a3b8;line-height:1.55;margin-bottom:16px">'
       +   "Saisissez le code d'acces interne. Il ne vous sera demande qu'une fois sur cet appareil.</div>"
       + '<input id="pp-in" type="password" placeholder="Code d acces" autocomplete="off" '
-      +   'style="width:100%;background:#fff;border:1px solid #c8d2e0;border-radius:6px;color:#1c2430;'
+      +   'style="width:100%;background:#161b27;border:1px solid #262e42;border-radius:6px;color:#e2e8f0;'
       +   'padding:9px 11px;font-size:13px;outline:none;font-family:inherit;box-sizing:border-box">'
       + '<div id="pp-err" style="font-size:12px;color:#f09595;margin-top:9px;min-height:16px"></div>'
       + '<button id="pp-btn" style="width:100%;margin-top:12px;padding:9px;background:#F07B1F;color:#fff;'
@@ -987,7 +987,7 @@ i.drop-icon{font-size:30px;color:var(--text3);font-style:normal}
 
 <header>
   <div class="logo">
-    <img src="../shared/picto-pp-fond-clair.png" alt="Proto Process" width="24" height="24" style="object-fit:contain" onerror="this.style.display='none'">
+    <img src="../shared/picto-pp.png" alt="Proto Process" width="24" height="24" style="object-fit:contain" onerror="this.style.display='none'">
     <span class="logo-text"><span class="lt">PROTO PROCESS</span><span class="ls">/</span><span class="lo">MYCenter Prep</span></span>
   </div>
   <span class="subtitle">Pr&#233;paration des fichiers machines</span>
@@ -1431,7 +1431,7 @@ i.drop-icon{font-size:30px;color:var(--text3);font-style:normal}
 #pane-cmp .cx-notes{margin:0;padding-left:18px;font-size:13.5px;color:var(--text)}
 #pane-cmp .cx-hide{display:none}
 /* v1.5 (04/12/2026, JM) : blocs encadrés couleur avec bandeau teinté, lignes compactes repères | client | chez nous */
-#pane-cmp{--cx-rt:#FCEBEB;--cx-rb:#F0B4B4;--cx-at:#FAEEDA;--cx-ab:#EBC98F;--cx-gt:#EAF3DE;--cx-gb:#B9D99A;--cx-bt:#EAF7FA;--cx-bb:#A9DCE6}
+#pane-cmp{--cx-rt:rgba(240,149,149,.10);--cx-rb:rgba(240,149,149,.45);--cx-at:rgba(234,182,118,.10);--cx-ab:rgba(234,182,118,.45);--cx-gt:rgba(134,197,100,.10);--cx-gb:rgba(134,197,100,.45);--cx-bt:rgba(91,196,216,.10);--cx-bb:rgba(91,196,216,.45)}
 #pane-cmp .cx-blk.cx-err,#pane-cmp .cx-blk.cx-warn,#pane-cmp .cx-blk.cx-ok,#pane-cmp .cx-blk.cx-nc,#pane-cmp .cx-blk.cx-note{background:var(--surface);padding:0 0 12px;border-radius:var(--radius-lg);overflow:hidden;border-left-width:0.5px}
 #pane-cmp .cx-blk.cx-err{border:1px solid var(--cx-rb)} #pane-cmp .cx-blk.cx-warn{border:1px solid var(--cx-ab)} #pane-cmp .cx-blk.cx-ok{border:1px solid var(--cx-gb)}
 #pane-cmp .cx-blk.cx-nc{border:1px solid var(--border2)} #pane-cmp .cx-blk.cx-note{border:1px solid var(--cx-bb)}
@@ -4178,7 +4178,7 @@ window.aoi_runConvert = runConvert;
 <script>
 /* ---- onglets Methodes v4.0 ---- */
 (function(){
-  var APP_VERSION_G = "5.25", APP_DATE_G = "04/12/2026"; // v5.25 : un coup de frais — passage en fond blanc (charte des applis PP, palette FabStory, picto fond clair), onglets avec icônes, étapes numérotées (rond vert coché quand fait, orange pour l'étape en cours), icônes à la place des émojis dans les zones de dépôt, libellés en police normale (la police machine reste pour fichiers et références), écran du code d'accès en clair ; aucun changement de fonctionnement — demande JM — v5.24 : Comparateur BOM v1.6 — lien avec FabStory : champ « Carte FabStory » (lien ou n°), lecture seule de la fiche ; échanges rattachés aux lignes par repère (ou MPN) ; réponse à choix (Je fournis, équivalent PP accepté, Ne pas câbler, équivalent proposé = notre pièce) → verdict automatique ; réponse en texte libre → affichée, Erreur → À vérifier ; question en attente signalée ; MPN strict aussi lu sur la carte (case Odoo) ; filtre par SO — demande JM, cas SO2611-628 (FB1, L5, U13/U15) — v5.23 : Comparateur BOM v1.5 — erreur seulement quand c'en est vraiment une : MPN client différent sur une R / C / L → contrôle des caractéristiques (erreur si valeur, boîtier, tension… ne collent pas) ; « équivalent : Oui » du client lu comme une autorisation (et plus comme une référence) → équivalent accepté ; client MPN strict (base clients, colonne MPN_strict, choix du client dans la barre) ou version automobile demandée → à vérifier ; même pièce avec deux suffixes d'emballage (KEMET 7800 / TU) → conforme ; nouvel affichage (blocs encadrés couleur, lignes compactes, détail repliable) — demande JM, cas C1/C5 et C2/C6 — v5.22 : PnP v3.18 — fichier PnP déposé en Excel (.xlsx, .xls, .ods) lu directement, onglet de placement choisi automatiquement et affiché — demande JM, cas Altium 250005_A-ORG (UPS DC THA, carte gestion) — v5.21 : fichier PnP dont les lignes de composants commencent par une colonne vide (texte repassé dans Excel) recalé automatiquement — demande JM, cas TechWay TSE260 — v5.20 : étape 6 — garde-fou « IPN douteux » avant l'attribution, aucun numéro consommé : IPN de plus de 32 caractères, nom de fichier firmware collé à l'IPN (PIC18F26K80I-SS), ou deux IPN de BOM fusionnés en une ligne (C2U2-0603-10V + C2U2-0603-16V). Pas de contrôle sur l'espace : la plupart des MPN fabricant en contiennent. Cas supports 003494 / 004270 / 004287, corrigés en base le 05/11/2026 — v5.19 : PnP v3.16 — fichier dont les noms de colonnes sont inutilisables (en-tête sur 2 lignes avec cellule fusionnée « Origine » au-dessus de X et Y, ligne de séparation ++++) : le repère et la rotation sont devinés d'après le contenu des colonnes ; cas P0742CMP_A2 (526 lignes, 0 lue avant). Corrige au passage les fichiers type SYNOPSIS dont la colonne « Orient. » n'était pas reconnue et dont toutes les rotations tombaient à 0 — v5.18 : PnP v3.15 — un format client enregistré qui sort des coordonnées X/Y toutes à zéro (ses colonnes n'existent pas dans le fichier déposé) est écarté au profit de la détection automatique ; cas RTSYS 03/11/2026, export centroïde « Mid X / Mid Y » lu alors que la fiche client attend « Center-X(mm) » d'Altium — v5.17 : Comparateur BOM v1.4 — BOM PFEIFFER lue (profil dédié, dossier P0711N1 A4) : en-têtes trompeurs remis dans l'ordre (« Part Number » = le repère, « Designation » = le MPN, « Active reference » = les caractéristiques, « Supplier » = le fabricant), « ACCORDING TO CHARACTERISTICS / SP4337 » = case vide (contrôle sur caractéristiques pour toutes les R et C), « Active reference 2/3 » = équivalents acceptés par le client, « Part Reference » (réf. interne client) affichée pour info et jamais source de décision, remarques de la colonne « Comments » remontées et contrôlées ligne par ligne — v5.16 : Comparateur BOM v1.3 — BOM AMG Microwave lue : colonne « Homologation fabricants » = MPN, format « FABRICANT (MPN1, MPN2) » découpé, noms internes client écartés (contrôle sur caractéristiques), valeurs R « 47R / 49R9 / 1K5 » lues dans la désignation, fourniture client Luminovo (Supplier « client ») reconnue (cas CAR0493 B) — v5.15 : étape 6 — attribution bloquée avec message clair si le SO a déjà des supports pour une autre BOM (IPN différents) ; plus d'étiquettes qui ne correspondent pas à la BOM (cas SO2609-518) — v5.14 : Comparateur BOM v1.2 — NC client + non placé chez nous = bloc « Non câblés » (hors compteurs) ; NC d'un seul côté = Erreur (cas SICPA SO2609-492, C45) — v5.10 (Jérôme : tout l'onglet Sens connecteurs du 09/10 reste en v5.10 ; numéros internes 5.11 à 5.13 ci-dessous) — v5.13 : Sens connecteurs v1.3 — plan client PDF : affichage, repérage auto si le plan contient le texte du repère, capture de la zone par connecteur, extrait sur la feuille signée — v5.12 : Sens connecteurs v1.2 — texte « pas de détrompeur » clarifié (c'est la fiche fournisseur qui ne dit rien, pas la datasheet) — v5.11 : Sens connecteurs v1.1 — recherche automatique des fiches DigiKey/Mouser (gratuit, sans IA) pour les connecteurs non connus — v5.10 : onglet « Sens connecteurs » v1.0 — feuille sens des connecteurs (tri depuis la BOM, pièges connus TFML/TFC/TEM, décision + signature méthodes, feuille PDF pour le poste ; chantier 203) — v5.9 : Comparateur BOM v1.1 — BOM client type Altium/RTSYS lue (en-tête sous cartouche, « RefFabricant » collé, caractéristiques dans la Description, références passives incomplètes, ligne de pied écartée, remarques sous le tableau) + export Luminovo « scénario de sourcing » accepté et pièces approuvées reconnues — v5.8 : onglet « Comparateur BOM » (BOM client ↔ export Luminovo) — v5.7 : bandeau « version hors ligne » + message clair à l'attribution des supports
+  var APP_VERSION_G = "5.26", APP_DATE_G = "04/12/2026"; // v5.26 : retour au thème sombre à la demande de JM (palette, picto, en-tête, écran du code d'accès et teintes du comparateur remis comme avant) ; onglets à icônes, étapes numérotées et icônes des zones de dépôt gardés — v5.25 : un coup de frais — passage en fond blanc (charte des applis PP, palette FabStory, picto fond clair), onglets avec icônes, étapes numérotées (rond vert coché quand fait, orange pour l'étape en cours), icônes à la place des émojis dans les zones de dépôt, libellés en police normale (la police machine reste pour fichiers et références), écran du code d'accès en clair ; aucun changement de fonctionnement — demande JM — v5.24 : Comparateur BOM v1.6 — lien avec FabStory : champ « Carte FabStory » (lien ou n°), lecture seule de la fiche ; échanges rattachés aux lignes par repère (ou MPN) ; réponse à choix (Je fournis, équivalent PP accepté, Ne pas câbler, équivalent proposé = notre pièce) → verdict automatique ; réponse en texte libre → affichée, Erreur → À vérifier ; question en attente signalée ; MPN strict aussi lu sur la carte (case Odoo) ; filtre par SO — demande JM, cas SO2611-628 (FB1, L5, U13/U15) — v5.23 : Comparateur BOM v1.5 — erreur seulement quand c'en est vraiment une : MPN client différent sur une R / C / L → contrôle des caractéristiques (erreur si valeur, boîtier, tension… ne collent pas) ; « équivalent : Oui » du client lu comme une autorisation (et plus comme une référence) → équivalent accepté ; client MPN strict (base clients, colonne MPN_strict, choix du client dans la barre) ou version automobile demandée → à vérifier ; même pièce avec deux suffixes d'emballage (KEMET 7800 / TU) → conforme ; nouvel affichage (blocs encadrés couleur, lignes compactes, détail repliable) — demande JM, cas C1/C5 et C2/C6 — v5.22 : PnP v3.18 — fichier PnP déposé en Excel (.xlsx, .xls, .ods) lu directement, onglet de placement choisi automatiquement et affiché — demande JM, cas Altium 250005_A-ORG (UPS DC THA, carte gestion) — v5.21 : fichier PnP dont les lignes de composants commencent par une colonne vide (texte repassé dans Excel) recalé automatiquement — demande JM, cas TechWay TSE260 — v5.20 : étape 6 — garde-fou « IPN douteux » avant l'attribution, aucun numéro consommé : IPN de plus de 32 caractères, nom de fichier firmware collé à l'IPN (PIC18F26K80I-SS), ou deux IPN de BOM fusionnés en une ligne (C2U2-0603-10V + C2U2-0603-16V). Pas de contrôle sur l'espace : la plupart des MPN fabricant en contiennent. Cas supports 003494 / 004270 / 004287, corrigés en base le 05/11/2026 — v5.19 : PnP v3.16 — fichier dont les noms de colonnes sont inutilisables (en-tête sur 2 lignes avec cellule fusionnée « Origine » au-dessus de X et Y, ligne de séparation ++++) : le repère et la rotation sont devinés d'après le contenu des colonnes ; cas P0742CMP_A2 (526 lignes, 0 lue avant). Corrige au passage les fichiers type SYNOPSIS dont la colonne « Orient. » n'était pas reconnue et dont toutes les rotations tombaient à 0 — v5.18 : PnP v3.15 — un format client enregistré qui sort des coordonnées X/Y toutes à zéro (ses colonnes n'existent pas dans le fichier déposé) est écarté au profit de la détection automatique ; cas RTSYS 03/11/2026, export centroïde « Mid X / Mid Y » lu alors que la fiche client attend « Center-X(mm) » d'Altium — v5.17 : Comparateur BOM v1.4 — BOM PFEIFFER lue (profil dédié, dossier P0711N1 A4) : en-têtes trompeurs remis dans l'ordre (« Part Number » = le repère, « Designation » = le MPN, « Active reference » = les caractéristiques, « Supplier » = le fabricant), « ACCORDING TO CHARACTERISTICS / SP4337 » = case vide (contrôle sur caractéristiques pour toutes les R et C), « Active reference 2/3 » = équivalents acceptés par le client, « Part Reference » (réf. interne client) affichée pour info et jamais source de décision, remarques de la colonne « Comments » remontées et contrôlées ligne par ligne — v5.16 : Comparateur BOM v1.3 — BOM AMG Microwave lue : colonne « Homologation fabricants » = MPN, format « FABRICANT (MPN1, MPN2) » découpé, noms internes client écartés (contrôle sur caractéristiques), valeurs R « 47R / 49R9 / 1K5 » lues dans la désignation, fourniture client Luminovo (Supplier « client ») reconnue (cas CAR0493 B) — v5.15 : étape 6 — attribution bloquée avec message clair si le SO a déjà des supports pour une autre BOM (IPN différents) ; plus d'étiquettes qui ne correspondent pas à la BOM (cas SO2609-518) — v5.14 : Comparateur BOM v1.2 — NC client + non placé chez nous = bloc « Non câblés » (hors compteurs) ; NC d'un seul côté = Erreur (cas SICPA SO2609-492, C45) — v5.10 (Jérôme : tout l'onglet Sens connecteurs du 09/10 reste en v5.10 ; numéros internes 5.11 à 5.13 ci-dessous) — v5.13 : Sens connecteurs v1.3 — plan client PDF : affichage, repérage auto si le plan contient le texte du repère, capture de la zone par connecteur, extrait sur la feuille signée — v5.12 : Sens connecteurs v1.2 — texte « pas de détrompeur » clarifié (c'est la fiche fournisseur qui ne dit rien, pas la datasheet) — v5.11 : Sens connecteurs v1.1 — recherche automatique des fiches DigiKey/Mouser (gratuit, sans IA) pour les connecteurs non connus — v5.10 : onglet « Sens connecteurs » v1.0 — feuille sens des connecteurs (tri depuis la BOM, pièges connus TFML/TFC/TEM, décision + signature méthodes, feuille PDF pour le poste ; chantier 203) — v5.9 : Comparateur BOM v1.1 — BOM client type Altium/RTSYS lue (en-tête sous cartouche, « RefFabricant » collé, caractéristiques dans la Description, références passives incomplètes, ligne de pied écartée, remarques sous le tableau) + export Luminovo « scénario de sourcing » accepté et pièces approuvées reconnues — v5.8 : onglet « Comparateur BOM » (BOM client ↔ export Luminovo) — v5.7 : bandeau « version hors ligne » + message clair à l'attribution des supports
   document.title = "MYCenter Prep \u2014 v" + APP_VERSION_G + " \u2014 " + APP_DATE_G;
   function poser(){
     var h = document.getElementById('hdr-version');
