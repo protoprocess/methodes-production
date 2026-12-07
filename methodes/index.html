@@ -289,6 +289,9 @@
   .cmp-alert-t { color:var(--red); font-weight:600; }
   .cmp-alert-l { color:var(--text); }
   .cmp-alert-h { color:var(--text3); }
+  .cmp-note { margin-top:12px; padding:10px 12px; background:var(--surface2); border:1px solid var(--border); border-left:3px solid var(--amber-badge); border-radius:var(--radius); font-size:12px; line-height:1.5; }
+  .cmp-note.hidden { display:none; }
+  .cmp-note-t { color:var(--amber); font-weight:600; }
   .btn-run:disabled {
     background: var(--surface2);
     color: var(--text3);
@@ -1076,6 +1079,7 @@ i.drop-icon{font-size:30px;color:var(--text3);font-style:normal}
       <div class="stat"><div class="stat-val" id="cmp-smt">45</div><div class="stat-lbl">SMT (TOP+BOT)</div></div>
     </div>
     <div class="cmp-alert hidden" id="cmp-alert"></div>
+    <div class="cmp-note hidden" id="cmp-note"></div>
   </div>
 
   <!-- Options -->
@@ -2138,7 +2142,7 @@ i.drop-icon{font-size:30px;color:var(--text3);font-style:normal}
 <script>
 /* ---------- version ---------- */
 // Convention : X = nouvelle fonctionnalite, Y = correctif / reglage.
-const APP_VERSION = "3.18"; // v3.18 : fichier PnP en Excel (.xlsx/.xls/.ods) lu — onglet choisi automatiquement (repère + X + Y + rotation, mm préféré), nom de l'onglet affiché ; cas JM 30/11/2026, export Altium 250005_A-ORG — v3.17 : lignes de données décalées d'une colonne vide (rapport texte repassé dans Excel, cas TechWay 27/11/2026) recalées automatiquement — v3.16 : colonnes repère et rotation devinées par le contenu quand les noms d'en-tête sont inutilisables (en-tête sur 2 lignes à cellule fusionnée, ligne de séparation ++++) — v3.15 : format client écarté quand il sort des coordonnées X/Y toutes à zéro (colonnes absentes du fichier) → bascule sur la détection automatique — v3.14 : rapport Cadence Allegro « Placed Component Report » (REFDES/SYM_X/SYM_Y) lu — v3.13 : rapport « Pick and Place » eCADSTAR (SEFRAM) lu nativement, colonnes comptées depuis la fin — v3.12 : vrai en-tête choisi par score (cartouche Altium "PCB Reference") — v3.10 : en-tête "X Pos"/"Y Pos" coupé par tabulation + alerte fichier PnP mal lu
+const APP_VERSION = "3.19"; // v3.19 : PnP sans colonne de face → tout en TOP + bandeau orange (MYCenter Prep v5.28) — v3.18 : fichier PnP en Excel (.xlsx/.xls/.ods) lu — onglet choisi automatiquement (repère + X + Y + rotation, mm préféré), nom de l'onglet affiché ; cas JM 30/11/2026, export Altium 250005_A-ORG — v3.17 : lignes de données décalées d'une colonne vide (rapport texte repassé dans Excel, cas TechWay 27/11/2026) recalées automatiquement — v3.16 : colonnes repère et rotation devinées par le contenu quand les noms d'en-tête sont inutilisables (en-tête sur 2 lignes à cellule fusionnée, ligne de séparation ++++) — v3.15 : format client écarté quand il sort des coordonnées X/Y toutes à zéro (colonnes absentes du fichier) → bascule sur la détection automatique — v3.14 : rapport Cadence Allegro « Placed Component Report » (REFDES/SYM_X/SYM_Y) lu — v3.13 : rapport « Pick and Place » eCADSTAR (SEFRAM) lu nativement, colonnes comptées depuis la fin — v3.12 : vrai en-tête choisi par score (cartouche Altium "PCB Reference") — v3.10 : en-tête "X Pos"/"Y Pos" coupé par tabulation + alerte fichier PnP mal lu
 const APP_DATE = "30/11/2026";
 document.title = `MYCenter Prep — Automatisation BOM + PnP — v${APP_VERSION} — ${APP_DATE}`;
 document.getElementById('hdr-version').textContent = `v${APP_VERSION} — ${APP_DATE}`;
@@ -2644,8 +2648,9 @@ function parseCMP(text, filename) {
       if (rows.length === 0) {
         console.warn('Stratégie 0 : 0 lignes pour', state.matchedClient?.nom, '— fallback détection auto (tous formats testés)');
       } else {
+        const faceDefaut = cmpFaceParDefaut(rows); // v5.28
         const smtCount = rows.filter(r => r.face==='TOP'||r.face==='BOT').length;
-        state.cmp = { rows, total: rows.length, smt: smtCount };
+        state.cmp = { rows, total: rows.length, smt: smtCount, faceDefaut };
         document.getElementById('drop-cmp').classList.add('loaded');
         document.getElementById('name-cmp').textContent  = filename;
         document.getElementById('name-cmp').classList.remove('hidden');
@@ -2854,8 +2859,9 @@ function parseCMP(text, filename) {
           });
         }
 
+        const faceDefaut = cmpFaceParDefaut(rows); // v5.28
         const smtCount = rows.filter(r => r.face==='TOP'||r.face==='BOT').length;
-        state.cmp = { rows, total: rows.length, smt: smtCount };
+        state.cmp = { rows, total: rows.length, smt: smtCount, faceDefaut };
         document.getElementById('drop-cmp').classList.add('loaded');
         document.getElementById('name-cmp').textContent  = filename;
         document.getElementById('name-cmp').classList.remove('hidden');
@@ -3036,8 +3042,9 @@ function parseCMP(text, filename) {
       }
     }
 
-    const smtCount = rows.filter(r => r.face==='TOP'||r.face==='BOT').length;
-    state.cmp = { rows, total: rows.length, smt: smtCount };
+    const faceDefaut = cmpFaceParDefaut(rows); // v5.28
+        const smtCount = rows.filter(r => r.face==='TOP'||r.face==='BOT').length;
+    state.cmp = { rows, total: rows.length, smt: smtCount, faceDefaut };
 
     document.getElementById('drop-cmp').classList.add('loaded');
     document.getElementById('name-cmp').textContent  = filename;
@@ -3052,6 +3059,16 @@ function parseCMP(text, filename) {
   }
 }
 
+
+// v5.28 (07/12/2026, JM) — PnP sans aucune colonne de face (ni TOP ni BOT sur
+// aucune ligne) : tous les composants passent en TOP d'office, avec un bandeau
+// orange pour vérifier. Les autres défauts (X/Y/rotations à 0) bloquent toujours.
+function cmpFaceParDefaut(rows) {
+  if (!rows || !rows.length) return false;
+  if (rows.some(r => r.face === 'TOP' || r.face === 'BOT')) return false;
+  rows.forEach(r => { r.face = 'TOP'; });
+  return true;
+}
 
 // v3.10 — Contrôle de santé du fichier PnP : un fichier mal lu ne doit
 // jamais passer en silence (Y ou rotations à 0 partout, aucune face).
@@ -3081,6 +3098,15 @@ function checkReady() {
       h.textContent = "Vérifie l'en-tête du fichier ou signale-le.";
       box.append(t, l, h);
     }
+  }
+  const note = document.getElementById('cmp-note');
+  if (note) {
+    const showNote = !!(state.cmp && state.cmp.faceDefaut && !defauts.length);
+    note.classList.toggle('hidden', !showNote);
+    note.innerHTML = showNote
+      ? '<div class="cmp-note-t">Pas de colonne face dans le fichier : tout est mis en TOP</div>'
+        + '<div class="cmp-alert-h">Vérifie que la carte n\'a pas de composants en face BOT.</div>'
+      : '';
   }
   const ready = state.lumi && state.cmp && !defauts.length;
   document.getElementById('btn-run').disabled = !ready;
@@ -4206,7 +4232,7 @@ window.aoi_runConvert = runConvert;
 <script>
 /* ---- onglets Methodes v4.0 ---- */
 (function(){
-  var APP_VERSION_G = "5.27", APP_DATE_G = "04/12/2026"; // v5.27 : étape 6 — quand le SO est déjà attribué à une autre carte, encadré avec un bouton « Attribuer sous SO-carte » en un clic (carte lue dans le nom du fichier, ex. …_M1.ods → M1, modifiable) à la place de la fenêtre d'alerte ; on essaie toujours le SO tout court d'abord, les SO déjà attribués ne changent pas — demande JM — v5.26 : retour au thème sombre à la demande de JM (palette, picto, en-tête, écran du code d'accès et teintes du comparateur remis comme avant) ; onglets à icônes, étapes numérotées et icônes des zones de dépôt gardés — v5.25 : un coup de frais — passage en fond blanc (charte des applis PP, palette FabStory, picto fond clair), onglets avec icônes, étapes numérotées (rond vert coché quand fait, orange pour l'étape en cours), icônes à la place des émojis dans les zones de dépôt, libellés en police normale (la police machine reste pour fichiers et références), écran du code d'accès en clair ; aucun changement de fonctionnement — demande JM — v5.24 : Comparateur BOM v1.6 — lien avec FabStory : champ « Carte FabStory » (lien ou n°), lecture seule de la fiche ; échanges rattachés aux lignes par repère (ou MPN) ; réponse à choix (Je fournis, équivalent PP accepté, Ne pas câbler, équivalent proposé = notre pièce) → verdict automatique ; réponse en texte libre → affichée, Erreur → À vérifier ; question en attente signalée ; MPN strict aussi lu sur la carte (case Odoo) ; filtre par SO — demande JM, cas SO2611-628 (FB1, L5, U13/U15) — v5.23 : Comparateur BOM v1.5 — erreur seulement quand c'en est vraiment une : MPN client différent sur une R / C / L → contrôle des caractéristiques (erreur si valeur, boîtier, tension… ne collent pas) ; « équivalent : Oui » du client lu comme une autorisation (et plus comme une référence) → équivalent accepté ; client MPN strict (base clients, colonne MPN_strict, choix du client dans la barre) ou version automobile demandée → à vérifier ; même pièce avec deux suffixes d'emballage (KEMET 7800 / TU) → conforme ; nouvel affichage (blocs encadrés couleur, lignes compactes, détail repliable) — demande JM, cas C1/C5 et C2/C6 — v5.22 : PnP v3.18 — fichier PnP déposé en Excel (.xlsx, .xls, .ods) lu directement, onglet de placement choisi automatiquement et affiché — demande JM, cas Altium 250005_A-ORG (UPS DC THA, carte gestion) — v5.21 : fichier PnP dont les lignes de composants commencent par une colonne vide (texte repassé dans Excel) recalé automatiquement — demande JM, cas TechWay TSE260 — v5.20 : étape 6 — garde-fou « IPN douteux » avant l'attribution, aucun numéro consommé : IPN de plus de 32 caractères, nom de fichier firmware collé à l'IPN (PIC18F26K80I-SS), ou deux IPN de BOM fusionnés en une ligne (C2U2-0603-10V + C2U2-0603-16V). Pas de contrôle sur l'espace : la plupart des MPN fabricant en contiennent. Cas supports 003494 / 004270 / 004287, corrigés en base le 05/11/2026 — v5.19 : PnP v3.16 — fichier dont les noms de colonnes sont inutilisables (en-tête sur 2 lignes avec cellule fusionnée « Origine » au-dessus de X et Y, ligne de séparation ++++) : le repère et la rotation sont devinés d'après le contenu des colonnes ; cas P0742CMP_A2 (526 lignes, 0 lue avant). Corrige au passage les fichiers type SYNOPSIS dont la colonne « Orient. » n'était pas reconnue et dont toutes les rotations tombaient à 0 — v5.18 : PnP v3.15 — un format client enregistré qui sort des coordonnées X/Y toutes à zéro (ses colonnes n'existent pas dans le fichier déposé) est écarté au profit de la détection automatique ; cas RTSYS 03/11/2026, export centroïde « Mid X / Mid Y » lu alors que la fiche client attend « Center-X(mm) » d'Altium — v5.17 : Comparateur BOM v1.4 — BOM PFEIFFER lue (profil dédié, dossier P0711N1 A4) : en-têtes trompeurs remis dans l'ordre (« Part Number » = le repère, « Designation » = le MPN, « Active reference » = les caractéristiques, « Supplier » = le fabricant), « ACCORDING TO CHARACTERISTICS / SP4337 » = case vide (contrôle sur caractéristiques pour toutes les R et C), « Active reference 2/3 » = équivalents acceptés par le client, « Part Reference » (réf. interne client) affichée pour info et jamais source de décision, remarques de la colonne « Comments » remontées et contrôlées ligne par ligne — v5.16 : Comparateur BOM v1.3 — BOM AMG Microwave lue : colonne « Homologation fabricants » = MPN, format « FABRICANT (MPN1, MPN2) » découpé, noms internes client écartés (contrôle sur caractéristiques), valeurs R « 47R / 49R9 / 1K5 » lues dans la désignation, fourniture client Luminovo (Supplier « client ») reconnue (cas CAR0493 B) — v5.15 : étape 6 — attribution bloquée avec message clair si le SO a déjà des supports pour une autre BOM (IPN différents) ; plus d'étiquettes qui ne correspondent pas à la BOM (cas SO2609-518) — v5.14 : Comparateur BOM v1.2 — NC client + non placé chez nous = bloc « Non câblés » (hors compteurs) ; NC d'un seul côté = Erreur (cas SICPA SO2609-492, C45) — v5.10 (Jérôme : tout l'onglet Sens connecteurs du 09/10 reste en v5.10 ; numéros internes 5.11 à 5.13 ci-dessous) — v5.13 : Sens connecteurs v1.3 — plan client PDF : affichage, repérage auto si le plan contient le texte du repère, capture de la zone par connecteur, extrait sur la feuille signée — v5.12 : Sens connecteurs v1.2 — texte « pas de détrompeur » clarifié (c'est la fiche fournisseur qui ne dit rien, pas la datasheet) — v5.11 : Sens connecteurs v1.1 — recherche automatique des fiches DigiKey/Mouser (gratuit, sans IA) pour les connecteurs non connus — v5.10 : onglet « Sens connecteurs » v1.0 — feuille sens des connecteurs (tri depuis la BOM, pièges connus TFML/TFC/TEM, décision + signature méthodes, feuille PDF pour le poste ; chantier 203) — v5.9 : Comparateur BOM v1.1 — BOM client type Altium/RTSYS lue (en-tête sous cartouche, « RefFabricant » collé, caractéristiques dans la Description, références passives incomplètes, ligne de pied écartée, remarques sous le tableau) + export Luminovo « scénario de sourcing » accepté et pièces approuvées reconnues — v5.8 : onglet « Comparateur BOM » (BOM client ↔ export Luminovo) — v5.7 : bandeau « version hors ligne » + message clair à l'attribution des supports
+  var APP_VERSION_G = "5.28", APP_DATE_G = "07/12/2026"; // v5.28 : PnP sans colonne de face (ni TOP ni BOT) — tous les composants mis en TOP d'office avec un bandeau orange « Pas de colonne face dans le fichier : tout est mis en TOP », au lieu du blocage « fichier mal lu » ; X/Y ou rotations à 0 toujours bloquants — demande JM, cas panneau SYNOPSIS 25 modules — v5.27 : étape 6 — quand le SO est déjà attribué à une autre carte, encadré avec un bouton « Attribuer sous SO-carte » en un clic (carte lue dans le nom du fichier, ex. …_M1.ods → M1, modifiable) à la place de la fenêtre d'alerte ; on essaie toujours le SO tout court d'abord, les SO déjà attribués ne changent pas — demande JM — v5.26 : retour au thème sombre à la demande de JM (palette, picto, en-tête, écran du code d'accès et teintes du comparateur remis comme avant) ; onglets à icônes, étapes numérotées et icônes des zones de dépôt gardés — v5.25 : un coup de frais — passage en fond blanc (charte des applis PP, palette FabStory, picto fond clair), onglets avec icônes, étapes numérotées (rond vert coché quand fait, orange pour l'étape en cours), icônes à la place des émojis dans les zones de dépôt, libellés en police normale (la police machine reste pour fichiers et références), écran du code d'accès en clair ; aucun changement de fonctionnement — demande JM — v5.24 : Comparateur BOM v1.6 — lien avec FabStory : champ « Carte FabStory » (lien ou n°), lecture seule de la fiche ; échanges rattachés aux lignes par repère (ou MPN) ; réponse à choix (Je fournis, équivalent PP accepté, Ne pas câbler, équivalent proposé = notre pièce) → verdict automatique ; réponse en texte libre → affichée, Erreur → À vérifier ; question en attente signalée ; MPN strict aussi lu sur la carte (case Odoo) ; filtre par SO — demande JM, cas SO2611-628 (FB1, L5, U13/U15) — v5.23 : Comparateur BOM v1.5 — erreur seulement quand c'en est vraiment une : MPN client différent sur une R / C / L → contrôle des caractéristiques (erreur si valeur, boîtier, tension… ne collent pas) ; « équivalent : Oui » du client lu comme une autorisation (et plus comme une référence) → équivalent accepté ; client MPN strict (base clients, colonne MPN_strict, choix du client dans la barre) ou version automobile demandée → à vérifier ; même pièce avec deux suffixes d'emballage (KEMET 7800 / TU) → conforme ; nouvel affichage (blocs encadrés couleur, lignes compactes, détail repliable) — demande JM, cas C1/C5 et C2/C6 — v5.22 : PnP v3.18 — fichier PnP déposé en Excel (.xlsx, .xls, .ods) lu directement, onglet de placement choisi automatiquement et affiché — demande JM, cas Altium 250005_A-ORG (UPS DC THA, carte gestion) — v5.21 : fichier PnP dont les lignes de composants commencent par une colonne vide (texte repassé dans Excel) recalé automatiquement — demande JM, cas TechWay TSE260 — v5.20 : étape 6 — garde-fou « IPN douteux » avant l'attribution, aucun numéro consommé : IPN de plus de 32 caractères, nom de fichier firmware collé à l'IPN (PIC18F26K80I-SS), ou deux IPN de BOM fusionnés en une ligne (C2U2-0603-10V + C2U2-0603-16V). Pas de contrôle sur l'espace : la plupart des MPN fabricant en contiennent. Cas supports 003494 / 004270 / 004287, corrigés en base le 05/11/2026 — v5.19 : PnP v3.16 — fichier dont les noms de colonnes sont inutilisables (en-tête sur 2 lignes avec cellule fusionnée « Origine » au-dessus de X et Y, ligne de séparation ++++) : le repère et la rotation sont devinés d'après le contenu des colonnes ; cas P0742CMP_A2 (526 lignes, 0 lue avant). Corrige au passage les fichiers type SYNOPSIS dont la colonne « Orient. » n'était pas reconnue et dont toutes les rotations tombaient à 0 — v5.18 : PnP v3.15 — un format client enregistré qui sort des coordonnées X/Y toutes à zéro (ses colonnes n'existent pas dans le fichier déposé) est écarté au profit de la détection automatique ; cas RTSYS 03/11/2026, export centroïde « Mid X / Mid Y » lu alors que la fiche client attend « Center-X(mm) » d'Altium — v5.17 : Comparateur BOM v1.4 — BOM PFEIFFER lue (profil dédié, dossier P0711N1 A4) : en-têtes trompeurs remis dans l'ordre (« Part Number » = le repère, « Designation » = le MPN, « Active reference » = les caractéristiques, « Supplier » = le fabricant), « ACCORDING TO CHARACTERISTICS / SP4337 » = case vide (contrôle sur caractéristiques pour toutes les R et C), « Active reference 2/3 » = équivalents acceptés par le client, « Part Reference » (réf. interne client) affichée pour info et jamais source de décision, remarques de la colonne « Comments » remontées et contrôlées ligne par ligne — v5.16 : Comparateur BOM v1.3 — BOM AMG Microwave lue : colonne « Homologation fabricants » = MPN, format « FABRICANT (MPN1, MPN2) » découpé, noms internes client écartés (contrôle sur caractéristiques), valeurs R « 47R / 49R9 / 1K5 » lues dans la désignation, fourniture client Luminovo (Supplier « client ») reconnue (cas CAR0493 B) — v5.15 : étape 6 — attribution bloquée avec message clair si le SO a déjà des supports pour une autre BOM (IPN différents) ; plus d'étiquettes qui ne correspondent pas à la BOM (cas SO2609-518) — v5.14 : Comparateur BOM v1.2 — NC client + non placé chez nous = bloc « Non câblés » (hors compteurs) ; NC d'un seul côté = Erreur (cas SICPA SO2609-492, C45) — v5.10 (Jérôme : tout l'onglet Sens connecteurs du 09/10 reste en v5.10 ; numéros internes 5.11 à 5.13 ci-dessous) — v5.13 : Sens connecteurs v1.3 — plan client PDF : affichage, repérage auto si le plan contient le texte du repère, capture de la zone par connecteur, extrait sur la feuille signée — v5.12 : Sens connecteurs v1.2 — texte « pas de détrompeur » clarifié (c'est la fiche fournisseur qui ne dit rien, pas la datasheet) — v5.11 : Sens connecteurs v1.1 — recherche automatique des fiches DigiKey/Mouser (gratuit, sans IA) pour les connecteurs non connus — v5.10 : onglet « Sens connecteurs » v1.0 — feuille sens des connecteurs (tri depuis la BOM, pièges connus TFML/TFC/TEM, décision + signature méthodes, feuille PDF pour le poste ; chantier 203) — v5.9 : Comparateur BOM v1.1 — BOM client type Altium/RTSYS lue (en-tête sous cartouche, « RefFabricant » collé, caractéristiques dans la Description, références passives incomplètes, ligne de pied écartée, remarques sous le tableau) + export Luminovo « scénario de sourcing » accepté et pièces approuvées reconnues — v5.8 : onglet « Comparateur BOM » (BOM client ↔ export Luminovo) — v5.7 : bandeau « version hors ligne » + message clair à l'attribution des supports
   document.title = "MYCenter Prep \u2014 v" + APP_VERSION_G + " \u2014 " + APP_DATE_G;
   function poser(){
     var h = document.getElementById('hdr-version');
