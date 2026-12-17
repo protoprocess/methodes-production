@@ -357,8 +357,14 @@ input:focus,textarea:focus{outline:none;border-color:var(--orange)}
      12 à 70. Le champ « combien exactement » disparaît, c'était une saisie en double.
    v1.1 (30/10/2026) : l'opérateur est lu dans `pp_personne`, posé par l'accueil,
    au lieu d'une seconde question propre à cette appli. */
-const APP_VERSION = "1.5";
+const APP_VERSION = "1.6";
 const APP_DATE    = "17/12/2026";
+/* v1.6 (17/12/2026, demandes de Valérie validées par Olivier) :
+   - une case « Commentaires » par contrôle (pas un défaut, ne va pas au F07, part au fil FabStory) ;
+   - pense-bête « Face sans AOI contrôlée à l'œil », toujours visible, jamais bloquant (gardé dans aoi_motif) ;
+   - « Autre » dans « Et donc » : une zone de texte obligatoire, écrite telle quelle au F07 (« Autre : … ») ;
+   - temps : bouton « 2 h et + » retiré, case libre à côté (« 55 », « 1h12 ») ;
+   - « c'est soldé » sur « Attente pièce » ou « À reprendre » demande le temps de la reprise (pas obligatoire). */
 /* v1.5 (17/12/2026, go Olivier : « éventuellement replié pour pas encombrer, idem avec les reprises projets ») :
    « Déjà vu sur cette carte » ne s'étale plus. Le titre résume (dernier contrôle, nombre de défauts, notes de
    projet) ; dessous, deux blocs repliés : « Contrôles précédents » en tableau, une ligne par défaut comme dans
@@ -484,9 +490,21 @@ const ACTIONS = [
   { nom: 'ERSA',                          attente: false },
   { nom: 'Air chaud',                     attente: false },
   { nom: "Laissé en l'état",              attente: false },
-  { nom: 'NC pour cette prod',            attente: false }
+  { nom: 'NC pour cette prod',            attente: false },
+  { nom: 'Autre',                         attente: false, libre: true }
 ];
-const TEMPS   = [['5 min',5],['10 min',10],['15 min',15],['30 min',30],['1 h',60],['2 h et +',120]];
+const TEMPS   = [['5 min',5],['10 min',10],['15 min',15],['30 min',30],['1 h',60]];
+/* Lit une durée comme on l'écrit : « 55 », « 55 min », « 1h12 », « 1 h », « 1,5 h ». Rend des minutes, ou null. */
+function lireDuree(txt){
+  const t = String(txt || '').toLowerCase().replace(/\s+/g, '').replace(',', '.');
+  if (!t) return null;
+  let m = t.match(/^(\d+(?:\.\d+)?)h(\d{1,2})?(?:min|mn|m)?$/);
+  if (m) { const v = Math.round(Number(m[1]) * 60 + (m[2] ? Number(m[2]) : 0)); return v > 0 ? v : null; }
+  m = t.match(/^(\d+)(?:min|mn|m)?$/);
+  if (m) { const v = Number(m[1]); return v > 0 ? v : null; }
+  return null;
+}
+function dureeLisible(n){ if (!n) return ''; const h = Math.floor(n / 60), mn = n % 60; return h ? (h + ' h' + (mn ? ' ' + String(mn).padStart(2, '0') : '')) : mn + ' min'; }
 
 /* Lit « 7, 11, 18 à 20 » comme un humain l'écrit, et rend les numéros.
    L'appli ne devine pas les n° de série — elle compte ce qu'on lui donne, et
@@ -524,6 +542,8 @@ let DEFS  = [];     // défauts en cours de saisie
 let CONCL = 'rien_a_signaler';
 let RX    = 'aucun';
 let AOI   = [];
+let COMMENT = '';   // v1.6 : commentaire du contrôle, pas un défaut
+let VISUEL  = false; // v1.6 : face sans AOI contrôlée à l'œil
 let LOT_FINI = true;
 let QTE_CTRL = null;
 let SEQ = 0;
@@ -584,7 +604,7 @@ function rendreListe(){
     +   esc([String(x.conclusion || '').replace(/_/g, ' '), x.repere ? 'repère ' + x.repere : '', x.texte || ''].filter(Boolean).join(' — ').slice(0, 130))
     + '</small></span>'
     + '<span class="pastille p-ambre">' + esc(x.action || '') + '</span>'
-    + '<span class="exp"><button class="repro" onclick="solder(' + Number(x.id) + ',this)">c\'est soldé</button></span>'
+    + '<span class="exp"><button class="repro" onclick="solder(' + Number(x.id) + ',this,' + (/attente|reprendre/i.test(String(x.action || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')) ? 1 : 0) + ')">c\'est soldé</button></span>'
     + '</div>').join('') : '<div class="empty">Rien en attente.</div>';
 
   document.getElementById('l-jour').innerHTML = j.length ? j.map(x => {
@@ -606,10 +626,23 @@ function rendreListe(){
     + (m.productions_retenues || 0) + ' retenue' + ((m.productions_retenues || 0) > 1 ? 's' : '');
 }
 
-async function solder(id, bouton){
+async function solder(id, bouton, demanderTemps){
+  /* v1.6 : une reprise faite plus tard (attente pièce, à reprendre) demande son temps. Pas obligatoire. */
+  let temps = null;
+  if (demanderTemps) {
+    let rep = '';
+    for (;;) {
+      rep = window.prompt('Temps passé sur la reprise ? (ex. 55 ou 1h12)\nLaissez vide si vous ne savez pas.', rep);
+      if (rep === null) return;                    // Annuler : on ne solde pas
+      if (!String(rep).trim()) break;              // vide : soldé sans temps
+      temps = lireDuree(rep);
+      if (temps) break;
+      alert('Pas compris. Tapez par exemple 55 ou 1h12.');
+    }
+  }
   bouton.disabled = true; bouton.textContent = '…';
   try {
-    await appel(ECRIRE, { action: 'solder', anomalie_id: id, auteur: qui() });
+    await appel(ECRIRE, { action: 'solder', anomalie_id: id, auteur: qui(), temps_min: temps });
     await charger();
   } catch (e) {
     bouton.disabled = false; bouton.textContent = "c'est soldé";
@@ -636,7 +669,7 @@ async function ouvrir(i){
   try {
     FICHE = await appel(LIRE, { action: 'fiche', tache_id: c.tache_id, projet_id: c.projet_id, auteur: qui() });
     FICHE.carte = c;
-    DEFS = []; CONCL = 'rien_a_signaler'; RX = 'aucun'; AOI = [];
+    DEFS = []; CONCL = 'rien_a_signaler'; RX = 'aucun'; AOI = []; COMMENT = ''; VISUEL = false;
     LOT_FINI = true;
     QTE_CTRL = c.qte_lot && c.deja_controlees ? Math.max(0, c.qte_lot - c.deja_controlees) : c.qte_lot;
     rendreFiche();
@@ -748,9 +781,17 @@ function rendreFiche(){
      + [['une_face','AOI sur 1 face seulement'],['pas_aoi','Pas d\'AOI']]
          .map(o => '<button class="pb-btn" onclick="setAoi(\'' + o[0] + '\',this)">' + o[1] + '</button>').join('')
      + '</div>'
+     + '<label class="coche" style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer;text-transform:none;letter-spacing:0">'
+     + '<input type="checkbox" id="visuel" ' + (VISUEL ? 'checked ' : '') + 'onchange="VISUEL=this.checked" style="width:18px;height:18px">'
+     + 'Face sans AOI contrôlée à l\'œil</label>'
      + '<p class="ex">Rien de coché = AOI faite normalement, et on ne l\'écrit pas. Ces deux boutons ne servent '
      + 'qu\'à dire <b>pourquoi la couverture a été réduite</b> — c\'est ce qui expliquera, six mois plus tard, '
      + 'qu\'un défaut ait pu passer.</p></div>';
+
+  /* commentaire (v1.6) */
+  h += '<div class="sect"><div class="fld"><label>Commentaires — ce qui n\'est pas un défaut</label>'
+     + '<textarea id="comment" placeholder="comme précédente prod, si refab…" oninput="COMMENT=this.value">' + esc(COMMENT) + '</textarea>'
+     + '<p class="ex">Ne va pas au registre F07. Se lit dans FabStory.</p></div></div>';
 
   /* conclusion */
   h += '<div class="ccl"><label>Conclusion du contrôle</label><div class="pills" id="cpills">'
@@ -820,7 +861,7 @@ function ajouterDefaut(pre){
   DEFS.push(Object.assign({
     id: SEQ, categorie: null, origine: null, repere: '', mpn: '',
     toutes: true, sansSerie: false, qte: '', series: '',
-    action: null, temps: null, texte: '', cause: false
+    action: null, actionAutre: '', temps: null, tempsTxt: '', texte: '', cause: false
   }, pre || {}));
   CONCL = 'defauts_signales';
   rendreDefs();
@@ -837,6 +878,17 @@ function maj(id, champ, val){ const d = DEFS.find(x => x.id === id); if (d) { d[
 function majTexte(id, champ, val){ const d = DEFS.find(x => x.id === id); if (d) { d[champ] = val; rendreF07(id); } }
 function bascule(id, champ){ const d = DEFS.find(x => x.id === id); if (d) { d[champ] = !d[champ]; rendreDefs(); } }
 function choisirAction(id, n){ const a = ACTIONS[n]; if (a) maj(id, 'action', a.nom); }
+/* v1.6 : le temps se donne par un bouton OU par la case libre ; le dernier geste gagne. */
+function choisirTemps(id, v){ const d = DEFS.find(x => x.id === id); if (d) { d.temps = v; d.tempsTxt = ''; rendreDefs(); } }
+function lectureTemps(txt){ const n = lireDuree(txt); return n ? '= ' + dureeLisible(n) : 'pas compris : tapez 55 ou 1h12'; }
+function majTemps(id, val){
+  const d = DEFS.find(x => x.id === id); if (!d) return;
+  d.tempsTxt = val; d.temps = lireDuree(val);
+  const e = document.getElementById('tps-' + id); if (e) e.textContent = val ? lectureTemps(val) : '';
+  rendreF07(id);
+}
+/* L'action envoyée et montrée au F07 : « Autre » porte son texte. */
+function actionDe(d){ return d.action === 'Autre' ? 'Autre : ' + String(d.actionAutre || '').trim() : d.action; }
 
 /* La saisie des n° de série ne re-dessine pas le bloc : on perdrait le curseur
    à chaque frappe. On ne rafraîchit que la ligne de lecture et l'aperçu F07. */
@@ -938,13 +990,19 @@ function blocDefaut(d, i){
   h += '<div class="sect"><label>Et donc</label><div class="pills">'
      + ACTIONS.map((a, n) => '<button class="pb-btn' + (d.action === a.nom ? ' on' : '') + '" onclick="choisirAction(' + d.id + ',' + n + ')">' + esc(a.nom) + '</button>').join('')
      + '</div>'
+     + (d.action === 'Autre'
+         ? '<div class="fld" style="margin-top:12px"><label>Autre : quoi ?</label>'
+           + '<input type="text" value="' + esc(d.actionAutre || '') + '" placeholder="décrire la suite donnée" oninput="majTexte(' + d.id + ',\'actionAutre\',this.value)"></div>'
+         : '')
      + (d.action && (ACTIONS.find(a => a.nom === d.action) || {}).attente
          ? '<p class="ex">Cette carte restera dans « en rework / en attente » sur votre liste jusqu\'à ce que vous la soldiez.</p>'
          : '')
      + '</div>';
 
   h += '<div class="sect"><label>Temps passé sur ce défaut</label><div class="pills">'
-     + TEMPS.map(t => '<button class="pb-btn' + (d.temps === t[1] ? ' on' : '') + '" onclick="maj(' + d.id + ',\'temps\',' + t[1] + ')">' + t[0] + '</button>').join('')
+     + TEMPS.map(t => '<button class="pb-btn' + (d.temps === t[1] && !d.tempsTxt ? ' on' : '') + '" onclick="choisirTemps(' + d.id + ',' + t[1] + ')">' + t[0] + '</button>').join('')
+     + '<input type="text" style="width:140px" value="' + esc(d.tempsTxt || '') + '" placeholder="autre : 55, 1h12" oninput="majTemps(' + d.id + ',this.value)">'
+     + '<span id="tps-' + d.id + '" style="color:var(--text2);font-size:12px;align-self:center">' + (d.tempsTxt ? esc(lectureTemps(d.tempsTxt)) : '') + '</span>'
      + '</div><p class="ex">Demandé seulement sur un défaut, jamais sur le contrôle : c\'est la colonne « Temps passé » du F07.</p></div>';
 
   h += '<div class="fld"><label>Ce que je veux dire en plus — libre, et c\'est ce qui sert le plus à la refab</label>'
@@ -984,7 +1042,7 @@ function tableF07(d){
   const k = CATS.find(x => x.code === d.categorie);
   const q = qteDefaut(d) || '?';
   const serie = (!d.toutes && !d.sansSerie) ? lireSeries(d.series, c.qte_lot).numeros : [];
-  return '<div class="h"><span>Ce qui part au registre F07 &#8212; onglet « NC internes 2026 »</span>'
+  return '<div class="h"><span>Ce qui part au registre F07 &#8212; onglet « NC internes ' + new Date().getFullYear() + ' »</span>'
     + '<span class="nc">n° attribué à l\'écriture</span></div><table>'
     + '<tr><td class="k">Code NC</td><td class="v">' + esc(o ? o.nom : '—')
     +   ' &nbsp;<span style="font-family:var(--sans);color:var(--text3);font-style:italic">— l\'origine, pas le poste</span></td></tr>'
@@ -993,7 +1051,7 @@ function tableF07(d){
     + '<tr><td class="k">Description du problème</td><td class="v">'
     +   esc([k ? k.nom : '', d.repere ? '— ' + d.repere : '', d.mpn ? '(' + d.mpn + ')' : ''].filter(Boolean).join(' '))
     +   (d.texte ? '\n' + esc(d.texte) : '') + '</td></tr>'
-    + '<tr><td class="k">Action</td><td class="v">' + esc(d.action || '—') + '</td></tr>'
+    + '<tr><td class="k">Action</td><td class="v">' + esc(d.action ? actionDe(d) : '—') + '</td></tr>'
     + '<tr><td class="k">Qté / Qté totale</td><td class="v">' + esc(q) + ' / ' + (c.qte_lot || '?')
     +   (serie.length ? '  (n° ' + esc(serie.join(', ')) + ')' : '') + '</td></tr>'
     + '<tr><td class="k">Suivi par / fait par</td><td class="v">' + esc(qui()) + '</td></tr>'
@@ -1012,6 +1070,8 @@ async function clore(){
   DEFS.forEach((d, i) => {
     if (!d.categorie) manque.push('défaut ' + (i + 1) + ' : il manque « quoi »');
     if (!d.action)    manque.push('défaut ' + (i + 1) + ' : il manque « et donc »');
+    if (d.action === 'Autre' && !String(d.actionAutre || '').trim()) manque.push('défaut ' + (i + 1) + ' : « Autre » — dites quoi');
+    if (d.tempsTxt && !d.temps) manque.push('défaut ' + (i + 1) + ' : temps pas compris (tapez 55 ou 1h12)');
     if (!d.toutes && !qteDefaut(d)) manque.push('défaut ' + (i + 1) + ' : '
       + (d.sansSerie ? 'il manque le nombre de cartes' : 'il manque les n° de série, ou dites que vous ne pouvez pas les lister'));
   });
@@ -1045,9 +1105,9 @@ async function clore(){
       date_expedition: c.expedition,
       rx: RX,
       aoi_exceptions: AOI,
-      aoi_motif: null,
+      aoi_motif: VISUEL ? "face sans AOI controlee a l'oeil" : null,
       conclusion: CONCL,
-      commentaire: null
+      commentaire: String(COMMENT || '').trim() || null
     },
     anomalies: DEFS.map(d => ({
       categorie: d.categorie,
@@ -1059,7 +1119,7 @@ async function clore(){
          « 18, 19, 20 », lisible par une machine comme par un humain */
       numeros_serie: (d.toutes || d.sansSerie) ? null
                      : (lireSeries(d.series, c.qte_lot).numeros.join(', ') || null),
-      action: d.action,
+      action: actionDe(d),
       temps_min: d.temps || null,
       texte: d.texte || null,
       cause_non_corrigee: d.cause
