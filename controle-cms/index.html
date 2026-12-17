@@ -90,6 +90,19 @@ section{background:var(--surface);border:1px solid var(--border);border-radius:v
 .past .it .d{font-family:var(--mono);font-size:10.5px;color:var(--text3);margin-bottom:3px}
 .past .it .x{color:var(--text);white-space:pre-wrap}
 .past .it .pastille{margin-left:6px}
+/* v1.5 : deja vu replie, controles precedents en tableau */
+.past details.dv{border-top:1px dashed var(--border);padding:8px 0 2px}
+.past details.dv:first-child{border-top:0}
+.past details.dv>summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--text2);padding:3px 0}
+.dv-t{font-family:var(--mono);font-size:10.5px;color:var(--text3);margin:10px 0 4px}
+.dv-tab{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px}
+.dv-tab td{border-top:1px solid var(--border);padding:6px 6px 6px 0;vertical-align:middle;overflow-wrap:anywhere}
+.dv-rep{font-family:var(--mono)}
+.dv-tab .k-afaire{color:var(--ambre);font-weight:600}
+.dv-tab .k-attente{color:var(--text2)}
+.dv-tab .k-nc{color:var(--rouge);font-weight:600}
+.dv-tab .k-ok{color:var(--vert)}
+.dv-solde{font-size:10.5px;color:var(--vert)}
 .repro{margin-top:8px;background:var(--surface);border:1px solid var(--border);color:var(--text3);border-radius:20px;padding:3px 11px;font-size:11px;cursor:pointer;font-family:inherit;font-weight:500}
 .repro:hover{border-color:var(--orange);color:var(--orange)}
 .pills{display:flex;gap:7px;flex-wrap:wrap}
@@ -344,8 +357,23 @@ input:focus,textarea:focus{outline:none;border-color:var(--orange)}
      12 à 70. Le champ « combien exactement » disparaît, c'était une saisie en double.
    v1.1 (30/10/2026) : l'opérateur est lu dans `pp_personne`, posé par l'accueil,
    au lieu d'une seconde question propre à cette appli. */
-const APP_VERSION = "1.4";
-const APP_DATE    = "30/10/2026";
+const APP_VERSION = "1.5";
+const APP_DATE    = "17/12/2026";
+/* v1.5 (17/12/2026, go Olivier : « éventuellement replié pour pas encombrer, idem avec les reprises projets ») :
+   « Déjà vu sur cette carte » ne s'étale plus. Le titre résume (dernier contrôle, nombre de défauts, notes de
+   projet) ; dessous, deux blocs repliés : « Contrôles précédents » en tableau, une ligne par défaut comme dans
+   FabStory 5.24 (type, repère et réf., cartes touchées, suite en couleur), et « Anciennes notes des projets
+   Odoo ». « Ça se reproduit » reste sur chaque ligne. Lecture n8n v1.2 (contrôle et n° de cartes). */
+const DV_CATEG = { sens:'Sens', composant_manquant:'Manquant', billes:'Billes', boitier:'Boîtier', soudure:'Soudure',
+  decale:'Décalé', pont:'Pont de soudure', autre:'Autre' };
+function dvClasse(a){
+  if (a.soldee_le) return 'k-ok';
+  const s = String(a.action || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (s.includes('ATTENTE') || s.includes('LAISSE')) return 'k-attente';
+  if (/(^|\W)NC(\W|$)/.test(s)) return 'k-nc';
+  if (s.includes('A REPRENDRE') || s.includes('REPRIS AU TRAD')) return 'k-afaire';
+  return 'k-ok';
+}
 const BASE   = "https://protoprocess.app.n8n.cloud/webhook";
 const LIRE   = BASE + "/controle-cms-lecture-q7m2x9";
 const ECRIRE = BASE + "/controle-cms-ecriture-k4p8w3";
@@ -657,27 +685,55 @@ function rendreFiche(){
 
   /* déjà vu sur cette carte — n'apparaît que s'il y a quelque chose.
      73 % des cartes n'ont aucune production antérieure (mesure du 29/10). */
+  /* v1.5 (17/12/2026) : deux blocs REPLIÉS (ne pas encombrer) dont le titre dit ce qu'il y a dedans :
+     les contrôles précédents en tableau (une ligne par défaut, comme FabStory 5.24), puis les anciennes
+     notes des projets Odoo. « Ça se reproduit » reste sur chaque ligne. */
   REPRO = [];
   if (histo.length || anos.length) {
-    h += '<div class="sect"><div class="past">'
-       + '<div class="ph"><i>&#8634;</i><b>Déjà vu sur cette carte</b>'
-       + '<span class="pastille p-pp" style="margin-left:auto">' + (histo.length + anos.length) + ' élément' + ((histo.length + anos.length) > 1 ? 's' : '') + '</span></div>'
-       + '<div class="pb">';
+    const ctrls = {};
     anos.forEach(a => {
-      REPRO.push({ categorie: a.categorie || null, origine: a.origine || null, repere: a.repere || '', mpn: a.mpn || '', texte: a.texte || '' });
-      h += '<div class="it"><div class="d">' + esc(String(a.cree_le || '').slice(0,10)) + ' · ' + esc(a.so_texte || '') + (a.f07_ligne ? ' · NC ' + a.f07_ligne : '') + '</div>'
-         + '<div class="x">' + esc([String(a.categorie || '').replace(/_/g,' '), a.repere ? 'repère ' + a.repere : '', a.mpn, a.texte].filter(Boolean).join(' — ')) + '</div>'
-         + (a.cause_non_corrigee ? '<span class="pastille p-rouge">cause non corrigée</span>' : '')
-         + '<button class="repro" onclick="reproduit(' + (REPRO.length - 1) + ')">&#8627; ça se reproduit</button>'
-         + '</div>';
+      const k = a.controle_cms_id || ('so-' + (a.so_texte || ''));
+      (ctrls[k] = ctrls[k] || { so: a.ctrl_so || a.so_texte, le: a.ctrl_le || a.cree_le, lot: a.ctrl_lot || a.qte_lot, defs: [] }).defs.push(a);
     });
-    histo.forEach(hh => {
-      REPRO.push({ texte: hh.consigne || '' });
-      h += '<div class="it"><div class="d">' + esc(jj(hh.quand)) + ' · ' + esc(hh.etape) + ' · ' + esc(hh.tache_nom) + '</div>'
-         + '<div class="x">' + esc(hh.consigne) + '</div>'
-         + '<button class="repro" onclick="reproduit(' + (REPRO.length - 1) + ')">&#8627; ça se reproduit</button>'
-         + '</div>';
-    });
+    const liste = Object.values(ctrls).sort((x, y) => String(y.le).localeCompare(String(x.le)));
+    const resume = [];
+    if (liste.length) resume.push('dernier contrôle ' + (liste[0].so || '') + ' : ' + liste[0].defs.length + ' défaut' + (liste[0].defs.length > 1 ? 's' : ''));
+    if (liste.length > 1) resume.push((liste.length - 1) + ' contrôle' + (liste.length > 2 ? 's' : '') + ' plus ancien' + (liste.length > 2 ? 's' : ''));
+    if (histo.length) resume.push(histo.length + ' ancienne' + (histo.length > 1 ? 's' : '') + ' note' + (histo.length > 1 ? 's' : '') + ' de projet');
+    h += '<div class="sect"><div class="past">'
+       + '<div class="ph"><i>&#8634;</i><b>Déjà vu sur cette carte</b><span style="color:var(--text2)">' + esc(resume.join(' · ')) + '</span></div>'
+       + '<div class="pb">';
+    if (liste.length) {
+      h += '<details class="dv"><summary>Contrôles précédents (' + liste.length + ')</summary>';
+      liste.forEach(g => {
+        h += '<div class="dv-t">' + esc(g.so || '') + ' · ' + esc(jj(String(g.le || '').slice(0, 10))) + ' · ' + g.defs.length + ' défaut' + (g.defs.length > 1 ? 's' : '') + '</div>'
+           + '<table class="dv-tab"><colgroup><col style="width:16%"><col style="width:30%"><col style="width:16%"><col style="width:22%"><col style="width:16%"></colgroup>';
+        g.defs.forEach(a => {
+          REPRO.push({ categorie: a.categorie || null, origine: a.origine || null, repere: a.repere || '', mpn: a.mpn || '', texte: a.texte || '' });
+          const k = dvClasse(a);
+          const lettres = /[a-zà-ÿ]{3,}/.test(String(a.repere || ''));
+          h += '<tr><td>' + esc(DV_CATEG[a.categorie] || String(a.categorie || '').replace(/_/g, ' ')) + '</td>'
+             + '<td>' + (a.repere ? (lettres ? esc(a.repere) : '<b class="dv-rep">' + esc(a.repere) + '</b>') + ' ' : '') + '<span style="color:var(--text2)">' + esc(a.mpn || '') + '</span>'
+             + (a.cause_non_corrigee ? ' <span class="pastille p-rouge">cause non corrigée</span>' : '') + '</td>'
+             + '<td>' + esc((a.qte != null ? a.qte + (a.qte_lot ? '/' + a.qte_lot : '') : '') + (a.numeros_serie ? ' · n° ' + a.numeros_serie : '')) + '</td>'
+             + '<td class="' + k + '">' + esc(a.action || '') + (a.soldee_le ? ' <span class="dv-solde">soldé</span>' : '') + '</td>'
+             + '<td><button class="repro" style="margin:0" title="' + esc(a.texte || '') + '" onclick="reproduit(' + (REPRO.length - 1) + ')">&#8627; ça se reproduit</button></td></tr>';
+        });
+        h += '</table>';
+      });
+      h += '</details>';
+    }
+    if (histo.length) {
+      h += '<details class="dv"><summary>Anciennes notes des projets Odoo (' + histo.length + ')</summary>';
+      histo.forEach(hh => {
+        REPRO.push({ texte: hh.consigne || '' });
+        h += '<div class="it"><div class="d">' + esc(jj(hh.quand)) + ' · ' + esc(hh.etape) + ' · ' + esc(hh.tache_nom) + '</div>'
+           + '<div class="x">' + esc(hh.consigne) + '</div>'
+           + '<button class="repro" onclick="reproduit(' + (REPRO.length - 1) + ')">&#8627; ça se reproduit</button>'
+           + '</div>';
+      });
+      h += '</details>';
+    }
     h += '</div></div>'
        + '<p class="ex">Lu dans les productions précédentes de la même carte. « Ça se reproduit » recopie la ligne '
        + 'dans le contrôle du jour, à l\'endroit où elle se lit.</p></div>';
