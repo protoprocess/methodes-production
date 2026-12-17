@@ -1170,7 +1170,7 @@ i.drop-icon{font-size:30px;color:var(--text3);font-style:normal}
       <div style="font-size:12px;color:var(--text3)" id="sup-hint"></div>
     </div>
     <div class="download-row" id="sup-actions" style="display:none;margin-top:12px">
-      <button class="btn-dl" onclick="supPrint()"><i class="ti ti-printer" aria-hidden="true"></i> Imprimer la planche A4</button>
+      <button class="btn-dl" onclick="supPrint()"><i class="ti ti-printer" aria-hidden="true"></i> Imprimer les étiquettes (TSC 51×25)</button>
       <button class="btn-dl secondary" onclick="supDownloadSQL()"><i class="ti ti-download" aria-hidden="true"></i> Télécharger le .sql TPSys</button>
     </div>
   </div>
@@ -3603,7 +3603,7 @@ function supRenderTable(alloues) {
     const t1 = document.createElement('td'); t1.textContent = l.ipn;
     const tq = document.createElement('td'); tq.textContent = l.qty || '—';
     const t2 = document.createElement('td');
-    t2.textContent = map[l.ipn] ? 'R' + map[l.ipn].carrierid : '—';
+    t2.textContent = map[l.ipn] ? 'R' + map[l.ipn].carrierid + (map[l.ipn].origine === 'reception' ? ' (étiqueté en réception)' : '') : '—';
     if (map[l.ipn]) t2.style.color = 'var(--green)';
     tr.appendChild(t1); tr.appendChild(tq); tr.appendChild(t2); tb.appendChild(tr);
   });
@@ -3697,8 +3697,9 @@ async function supAllocate() {
     supRenderTable(arr);
     document.getElementById('sup-actions').style.display = '';
     const first = arr[0].carrierid, last = arr[arr.length - 1].carrierid;
+    const nbRec = arr.filter(a => a.origine === 'reception').length;
     document.getElementById('sup-hint').textContent =
-      arr.length + ' supports attribués : R' + first + ' → R' + last;
+      arr.length + ' supports' + (nbRec ? ' dont ' + nbRec + ' déjà étiquetés en réception' : '') + ' — ' + (arr.length - nbRec) + ' étiquette(s) à imprimer';
     supLog('Étape 6 : ' + arr.length + ' n° attribués (R' + first + ' → R' + last + ') pour ' + so, 'ok');
   } catch (err) {
     btn.disabled = false;
@@ -3707,79 +3708,88 @@ async function supAllocate() {
   }
 }
 
+/* v5.29 (17/12/2026, Olivier) : plus de planche A4. Étiquettes 51 × 25 sur la TSC (même modèle que la
+   réception d'Appro V2), seulement pour les n° qui n'ont pas déjà été étiquetés en réception. */
 function supPrint() {
   if (!supState.alloues) return;
-  const so = document.getElementById('sup-so').value.trim();
-  const pl = document.getElementById('planche');
-  pl.innerHTML = '';
-  const head = document.createElement('div'); head.className = 'pl-head';
-  head.textContent = so + ' — Supports CMS — R' + supState.alloues[0].carrierid +
-    ' → R' + supState.alloues[supState.alloues.length - 1].carrierid +
-    ' (' + supState.alloues.length + ' étiquettes)';
-  pl.appendChild(head);
-  const grid = document.createElement('div'); grid.className = 'pl-grid';
-  let lastFam = null;
-  supState.alloues.forEach(a => {
-    const fam = supFamille(a.ipn);
-    if (fam !== lastFam) {
-      const d = document.createElement('div'); d.className = 'pl-fam';
-      d.textContent = fam; grid.appendChild(d); lastFam = fam;
-    }
-    const cell = document.createElement('div'); cell.className = 'pl-cell';
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    cell.appendChild(svg);
-    const meta = supState.lignes.find(l => l.ipn === a.ipn) || { qty: 0, des: [] };
-    const txt = document.createElement('div'); txt.className = 'pl-txt';
-    const ipnDiv = document.createElement('div'); ipnDiv.className = 'pl-ipn';
-    ipnDiv.textContent = a.ipn;
-    if (meta.qty) {
-      const q = document.createElement('span'); q.className = 'pl-qty';
-      q.textContent = '  \u00d7' + meta.qty;
-      ipnDiv.appendChild(q);
-    }
-    txt.appendChild(ipnDiv);
-    const desTxt = (meta.des || []).join(', ');
-    if (desTxt) {
-      const d = document.createElement('div'); d.className = 'pl-des';
-      d.textContent = desTxt;
-      txt.appendChild(d);
-    }
-    cell.appendChild(txt);
-    grid.appendChild(cell);
-    JsBarcode(svg, 'R' + a.carrierid, {
-      format: 'CODE128', displayValue: true,
-      font: 'Courier New', fontSize: 11, textMargin: 0,
-      height: 26, margin: 0
-    });
-    svg.removeAttribute('width'); svg.removeAttribute('height');
-    svg.setAttribute('preserveAspectRatio', 'none');
+  const aImprimer = supState.alloues.filter(a => a.origine !== 'reception');
+  if (!aImprimer.length) { alert('Toutes les pièces de ce SO ont déjà leur étiquette (imprimée en réception).'); return; }
+  const L = 51, H = 25, m = 1.5;
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const taille = (texte, max) => Math.max(3.6, Math.min(max, (L - 3) / (0.68 * Math.max(String(texte).length, 1))));
+  const t = (x, y, sz, mx, ancre, texte) => `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${sz}" data-max="${mx}" text-anchor="${ancre}" dominant-baseline="central">${esc(texte)}</text>`;
+  const etiquettes = aImprimer.map(a => {
+    const meta = supState.lignes.find(l => l.ipn === a.ipn) || { qty: 0 };
+    let html = t(m, 3.2, 3.6, meta.qty ? 33 : L - 2 * m, 'start', a.ipn);
+    if (meta.qty) html += t(L - m, 3.2, 3.6, 14, 'end', 'Qté : ' + meta.qty);
+    const yCb = 6.2, hCb = 7, wCb = 34, xCb = (L - wCb) / 2;
+    const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    JsBarcode(tmp, 'R' + a.carrierid, { format: 'CODE128', displayValue: false, margin: 0, width: 2, height: 60 });
+    const vw = parseFloat(tmp.getAttribute('width')) || 200, vh = parseFloat(tmp.getAttribute('height')) || 60;
+    html += `<svg x="${xCb}" y="${yCb}" width="${wCb}" height="${hCb}" viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="none">${tmp.innerHTML}</svg>`;
+    html += t(L / 2, yCb + hCb + 2.4, 3, L - 2 * m, 'middle', 'R' + a.carrierid);
+    const off = Math.max(0, (H - (yCb + hCb + 4.4)) / 2);
+    return `<div class="etiq"><svg width="${L}mm" height="${H}mm" viewBox="0 0 ${L} ${H}"><g transform="translate(0,${off.toFixed(2)})">${html}</g></svg></div>`;
   });
-  pl.appendChild(grid);
-  window.print();
+  const doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Supports ${esc(document.getElementById('sup-so').value.trim())}</title><style>
+    @page { size: ${L}mm ${H}mm; margin: 0; }
+    * { margin: 0; padding: 0; }
+    html, body { width: ${L}mm; overflow: hidden; }
+    .etiq { width: ${L}mm; height: ${(H - 0.6).toFixed(1)}mm; overflow: hidden; page-break-after: always; break-after: page; }
+    .etiq:last-child { page-break-after: auto; break-after: auto; }
+    svg { display: block; }
+    text { font-family: Arial, Helvetica, sans-serif; font-weight: 700; fill: #000; }
+  </style></head><body>${etiquettes.join('')}<script>
+    document.querySelectorAll('text').forEach(t => {
+      const max = parseFloat(t.getAttribute('data-max'));
+      if (t.getComputedTextLength() > max) { t.setAttribute('textLength', max); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
+    });
+  <\/script></body></html>`;
+  const ancien = document.getElementById('sup-etiq-frame');
+  if (ancien) ancien.remove();
+  const fr = document.createElement('iframe');
+  fr.id = 'sup-etiq-frame';
+  fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+  document.body.appendChild(fr);
+  fr.onload = () => { setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); }, 150); };
+  fr.srcdoc = doc;
+  supLog('Étape 6 : ' + aImprimer.length + ' étiquette(s) envoyée(s) à l\'impression' + (supState.alloues.length > aImprimer.length ? ' (' + (supState.alloues.length - aImprimer.length) + ' déjà étiquetée(s) en réception)' : ''), 'ok');
 }
 
+/* v5.29 (17/12/2026, Olivier) : une seule suite de n° (réception + étape 6), donc les n° d'un SO ne se suivent
+   plus forcément et la réception en consomme que TPSys ne connaît pas encore. La garde « compteur exactement au
+   1er n° − 1 » refuserait tous les scripts. Remplacée par un script sûr quel que soit l'état de TPSys :
+   1. contrôle de collision : un de nos n° existe déjà pour un AUTRE composant → arrêt, rien écrit ;
+   2. création des seuls supports absents (un script passé deux fois ne fait rien) ;
+   3. compteur TPSys = le plus grand des deux (le sien ou notre dernier n°), il ne recule jamais ;
+   4. pas de bande réglé sur la LISTE des n° du SO (plus sur une plage). */
 function supDownloadSQL() {
   if (!supState.alloues) return;
-  const arr = supState.alloues;
-  const start = arr[0].numero, end = arr[arr.length - 1].numero;
-  const batch = start;
+  const arr = supState.alloues.slice().sort((x, y) => x.numero - y.numero);
+  const nums = arr.map(a => a.numero);
+  const max = Math.max.apply(null, nums), batch = Math.min.apply(null, nums);
   const esc = s => String(s).replace(/'/g, "''");
+  const liste = arr.map(a => "'" + a.carrierid + "'").join(', ');
   const L = [];
   L.push('-- Supports Mycronic — ' + document.getElementById('sup-so').value.trim());
-  L.push('-- Généré par MYCenter Prep v' + APP_VERSION + ' le ' + new Date().toLocaleString('fr-FR'));
-  L.push('-- ' + arr.length + ' supports : ' + String(start).padStart(6, '0') + ' → ' + String(end).padStart(6, '0'));
+  L.push('-- Généré par MYCenter Prep v' + (typeof APP_VERSION_G !== 'undefined' ? APP_VERSION_G : '5.29') + ' le ' + new Date().toLocaleString('fr-FR'));
+  L.push('-- ' + arr.length + ' supports : ' + arr.map(a => a.carrierid).join(', '));
   L.push('SET search_path = mydbcarrdata_10, public;');
   L.push('BEGIN;');
   L.push('');
-  L.push('-- Garde anti double-exécution : le compteur TPSys doit être exactement à ' + (start - 1));
-  L.push('DO $g$');
-  L.push('DECLARE cur integer;');
+  L.push('-- 1. Contrôle de collision : un de ces n° déjà utilisé dans TPSys pour un autre composant = arrêt, rien écrit');
+  L.push('DO $c$');
+  L.push('DECLARE conflit text;');
   L.push('BEGIN');
-  L.push('  SELECT lastsequencenumber INTO cur FROM carrieridsequence WHERE domain = 1;');
-  L.push("  IF cur IS DISTINCT FROM " + (start - 1) + " THEN");
-  L.push("    RAISE EXCEPTION 'Compteur TPSys = % (attendu " + (start - 1) + ") — script déjà passé ou base désynchronisée, rien écrit.', cur;");
+  L.push("  SELECT string_agg(ca.carrierid || ' = ' || coalesce(ca.component, '?') || ' (attendu ' || t.ipn || ')', ', ') INTO conflit");
+  L.push('  FROM carrier ca JOIN (VALUES');
+  L.push(arr.map(a => "    ('" + a.carrierid + "', '" + esc(a.ipn) + "')").join(',\n'));
+  L.push('  ) AS t(cid, ipn) ON ca.carrierid = t.cid');
+  L.push('  WHERE ca.component IS DISTINCT FROM t.ipn;');
+  L.push('  IF conflit IS NOT NULL THEN');
+  L.push("    RAISE EXCEPTION 'N° déjà utilisés dans TPSys pour un autre composant : % — rien écrit.', conflit;");
   L.push('  END IF;');
-  L.push('END $g$;');
+  L.push('END $c$;');
   L.push('');
   L.push('-- Avertissement : composants absents de la base TPSys (supports créés quand même)');
   L.push('DO $m$');
@@ -3794,35 +3804,41 @@ function supDownloadSQL() {
   L.push('  END IF;');
   L.push('END $m$;');
   L.push('');
+  L.push('-- 2. Création des seuls supports absents');
+  L.push('DO $i$');
+  L.push('BEGIN');
   arr.forEach(a => {
-    const cid = a.carrierid;
-    const ipn = esc(a.ipn);
+    const cid = a.carrierid, ipn = esc(a.ipn);
     const angle = /^[RC]\d/i.test(a.ipn) ? 90 : 0;
-    L.push("INSERT INTO carrier (modinfo, domain, normalizeduccarrierid, normalizeducmagazinename, id, carrierid, component, magazinename, carriertype, quantity, supplierpartnumber, printed, angle) VALUES (ROW(now(), " + batch + "), 1, '" + cid + "', 'UNLOADED', nextval('carrier_id_seq'), '" + cid + "', '" + ipn + "', 'UNLOADED', 'TAPE_MAG', -1, '" + ipn + "', true::mydbcomndata_10.\"boolean\", " + angle + ");");
+    L.push("  IF NOT EXISTS (SELECT 1 FROM carrier WHERE carrierid = '" + cid + "') THEN");
+    L.push("    INSERT INTO carrier (modinfo, domain, normalizeduccarrierid, normalizeducmagazinename, id, carrierid, component, magazinename, carriertype, quantity, supplierpartnumber, printed, angle) VALUES (ROW(now(), " + batch + "), 1, '" + cid + "', 'UNLOADED', nextval('carrier_id_seq'), '" + cid + "', '" + ipn + "', 'UNLOADED', 'TAPE_MAG', -1, '" + ipn + "', true::mydbcomndata_10.\"boolean\", " + angle + ");");
+    L.push('  END IF;');
   });
+  L.push('END $i$;');
   L.push('');
-  L.push('UPDATE carrieridsequence SET lastsequencenumber = ' + end + ' WHERE domain = 1;');
+  L.push('-- 3. Compteur TPSys : le plus grand des deux, il ne recule jamais');
+  L.push('UPDATE carrieridsequence SET lastsequencenumber = GREATEST(lastsequencenumber, ' + max + ') WHERE domain = 1;');
   L.push('');
-  L.push('-- Pas de bande hérité de la fiche Composant (comme le fait l\'UI MYCenter)');
+  L.push('-- 4. Pas de bande hérité de la fiche Composant (comme le fait l\'UI MYCenter)');
   L.push('UPDATE mydbcarrdata_10.carrier ca SET step = c.defsteplength');
   L.push('FROM mydbcompdata_10.component c');
   L.push("WHERE c.name = ca.component");
-  L.push("  AND ca.carrierid BETWEEN '" + String(start).padStart(6, '0') + "' AND '" + String(end).padStart(6, '0') + "'");
+  L.push('  AND ca.carrierid IN (' + liste + ')');
   L.push('  AND c.defsteplength IS NOT NULL AND c.defsteplength > 0;');
   L.push('');
   L.push('-- Pas par defaut selon le boitier codifie en suffixe IPN (regle atelier : 0201/0402 = 2 mm ; 0603/0805/1206 = 4 mm)');
   L.push('-- Ne touche que les supports encore sans pas apres heritage des fiches');
   L.push('UPDATE mydbcarrdata_10.carrier SET step = 2000');
-  L.push("WHERE carrierid BETWEEN '" + String(start).padStart(6, '0') + "' AND '" + String(end).padStart(6, '0') + "'");
+  L.push('WHERE carrierid IN (' + liste + ')');
   L.push("  AND (step IS NULL OR step = 0) AND (component LIKE '%-0201%' OR component LIKE '%-0402%');");
   L.push('UPDATE mydbcarrdata_10.carrier SET step = 4000');
-  L.push("WHERE carrierid BETWEEN '" + String(start).padStart(6, '0') + "' AND '" + String(end).padStart(6, '0') + "'");
+  L.push('WHERE carrierid IN (' + liste + ')');
   L.push("  AND (step IS NULL OR step = 0) AND (component LIKE '%-0603%' OR component LIKE '%-0805%' OR component LIKE '%-1206%');");
   L.push('');
   L.push('COMMIT;');
   L.push('');
   L.push('-- Contrôle : supports sans pas (fiche Composant incomplète) — à corriger dans MYCenter');
-  L.push("SELECT carrierid, component AS ipn_sans_pas FROM mydbcarrdata_10.carrier WHERE carrierid BETWEEN '" + String(start).padStart(6, '0') + "' AND '" + String(end).padStart(6, '0') + "' AND (step IS NULL OR step = 0) ORDER BY carrierid;");
+  L.push('SELECT carrierid, component AS ipn_sans_pas FROM mydbcarrdata_10.carrier WHERE carrierid IN (' + liste + ') AND (step IS NULL OR step = 0) ORDER BY carrierid;');
   const blob = new Blob([L.join('\n')], { type: 'text/plain;charset=utf-8' });
   const aEl = document.createElement('a');
   aEl.href = URL.createObjectURL(blob);
@@ -4232,7 +4248,7 @@ window.aoi_runConvert = runConvert;
 <script>
 /* ---- onglets Methodes v4.0 ---- */
 (function(){
-  var APP_VERSION_G = "5.28", APP_DATE_G = "07/12/2026"; // v5.28 : PnP sans colonne de face (ni TOP ni BOT) — tous les composants mis en TOP d'office avec un bandeau orange « Pas de colonne face dans le fichier : tout est mis en TOP », au lieu du blocage « fichier mal lu » ; X/Y ou rotations à 0 toujours bloquants — demande JM, cas panneau SYNOPSIS 25 modules — v5.27 : étape 6 — quand le SO est déjà attribué à une autre carte, encadré avec un bouton « Attribuer sous SO-carte » en un clic (carte lue dans le nom du fichier, ex. …_M1.ods → M1, modifiable) à la place de la fenêtre d'alerte ; on essaie toujours le SO tout court d'abord, les SO déjà attribués ne changent pas — demande JM — v5.26 : retour au thème sombre à la demande de JM (palette, picto, en-tête, écran du code d'accès et teintes du comparateur remis comme avant) ; onglets à icônes, étapes numérotées et icônes des zones de dépôt gardés — v5.25 : un coup de frais — passage en fond blanc (charte des applis PP, palette FabStory, picto fond clair), onglets avec icônes, étapes numérotées (rond vert coché quand fait, orange pour l'étape en cours), icônes à la place des émojis dans les zones de dépôt, libellés en police normale (la police machine reste pour fichiers et références), écran du code d'accès en clair ; aucun changement de fonctionnement — demande JM — v5.24 : Comparateur BOM v1.6 — lien avec FabStory : champ « Carte FabStory » (lien ou n°), lecture seule de la fiche ; échanges rattachés aux lignes par repère (ou MPN) ; réponse à choix (Je fournis, équivalent PP accepté, Ne pas câbler, équivalent proposé = notre pièce) → verdict automatique ; réponse en texte libre → affichée, Erreur → À vérifier ; question en attente signalée ; MPN strict aussi lu sur la carte (case Odoo) ; filtre par SO — demande JM, cas SO2611-628 (FB1, L5, U13/U15) — v5.23 : Comparateur BOM v1.5 — erreur seulement quand c'en est vraiment une : MPN client différent sur une R / C / L → contrôle des caractéristiques (erreur si valeur, boîtier, tension… ne collent pas) ; « équivalent : Oui » du client lu comme une autorisation (et plus comme une référence) → équivalent accepté ; client MPN strict (base clients, colonne MPN_strict, choix du client dans la barre) ou version automobile demandée → à vérifier ; même pièce avec deux suffixes d'emballage (KEMET 7800 / TU) → conforme ; nouvel affichage (blocs encadrés couleur, lignes compactes, détail repliable) — demande JM, cas C1/C5 et C2/C6 — v5.22 : PnP v3.18 — fichier PnP déposé en Excel (.xlsx, .xls, .ods) lu directement, onglet de placement choisi automatiquement et affiché — demande JM, cas Altium 250005_A-ORG (UPS DC THA, carte gestion) — v5.21 : fichier PnP dont les lignes de composants commencent par une colonne vide (texte repassé dans Excel) recalé automatiquement — demande JM, cas TechWay TSE260 — v5.20 : étape 6 — garde-fou « IPN douteux » avant l'attribution, aucun numéro consommé : IPN de plus de 32 caractères, nom de fichier firmware collé à l'IPN (PIC18F26K80I-SS), ou deux IPN de BOM fusionnés en une ligne (C2U2-0603-10V + C2U2-0603-16V). Pas de contrôle sur l'espace : la plupart des MPN fabricant en contiennent. Cas supports 003494 / 004270 / 004287, corrigés en base le 05/11/2026 — v5.19 : PnP v3.16 — fichier dont les noms de colonnes sont inutilisables (en-tête sur 2 lignes avec cellule fusionnée « Origine » au-dessus de X et Y, ligne de séparation ++++) : le repère et la rotation sont devinés d'après le contenu des colonnes ; cas P0742CMP_A2 (526 lignes, 0 lue avant). Corrige au passage les fichiers type SYNOPSIS dont la colonne « Orient. » n'était pas reconnue et dont toutes les rotations tombaient à 0 — v5.18 : PnP v3.15 — un format client enregistré qui sort des coordonnées X/Y toutes à zéro (ses colonnes n'existent pas dans le fichier déposé) est écarté au profit de la détection automatique ; cas RTSYS 03/11/2026, export centroïde « Mid X / Mid Y » lu alors que la fiche client attend « Center-X(mm) » d'Altium — v5.17 : Comparateur BOM v1.4 — BOM PFEIFFER lue (profil dédié, dossier P0711N1 A4) : en-têtes trompeurs remis dans l'ordre (« Part Number » = le repère, « Designation » = le MPN, « Active reference » = les caractéristiques, « Supplier » = le fabricant), « ACCORDING TO CHARACTERISTICS / SP4337 » = case vide (contrôle sur caractéristiques pour toutes les R et C), « Active reference 2/3 » = équivalents acceptés par le client, « Part Reference » (réf. interne client) affichée pour info et jamais source de décision, remarques de la colonne « Comments » remontées et contrôlées ligne par ligne — v5.16 : Comparateur BOM v1.3 — BOM AMG Microwave lue : colonne « Homologation fabricants » = MPN, format « FABRICANT (MPN1, MPN2) » découpé, noms internes client écartés (contrôle sur caractéristiques), valeurs R « 47R / 49R9 / 1K5 » lues dans la désignation, fourniture client Luminovo (Supplier « client ») reconnue (cas CAR0493 B) — v5.15 : étape 6 — attribution bloquée avec message clair si le SO a déjà des supports pour une autre BOM (IPN différents) ; plus d'étiquettes qui ne correspondent pas à la BOM (cas SO2609-518) — v5.14 : Comparateur BOM v1.2 — NC client + non placé chez nous = bloc « Non câblés » (hors compteurs) ; NC d'un seul côté = Erreur (cas SICPA SO2609-492, C45) — v5.10 (Jérôme : tout l'onglet Sens connecteurs du 09/10 reste en v5.10 ; numéros internes 5.11 à 5.13 ci-dessous) — v5.13 : Sens connecteurs v1.3 — plan client PDF : affichage, repérage auto si le plan contient le texte du repère, capture de la zone par connecteur, extrait sur la feuille signée — v5.12 : Sens connecteurs v1.2 — texte « pas de détrompeur » clarifié (c'est la fiche fournisseur qui ne dit rien, pas la datasheet) — v5.11 : Sens connecteurs v1.1 — recherche automatique des fiches DigiKey/Mouser (gratuit, sans IA) pour les connecteurs non connus — v5.10 : onglet « Sens connecteurs » v1.0 — feuille sens des connecteurs (tri depuis la BOM, pièges connus TFML/TFC/TEM, décision + signature méthodes, feuille PDF pour le poste ; chantier 203) — v5.9 : Comparateur BOM v1.1 — BOM client type Altium/RTSYS lue (en-tête sous cartouche, « RefFabricant » collé, caractéristiques dans la Description, références passives incomplètes, ligne de pied écartée, remarques sous le tableau) + export Luminovo « scénario de sourcing » accepté et pièces approuvées reconnues — v5.8 : onglet « Comparateur BOM » (BOM client ↔ export Luminovo) — v5.7 : bandeau « version hors ligne » + message clair à l'attribution des supports
+  var APP_VERSION_G = "5.29", APP_DATE_G = "17/12/2026"; // v5.29 : étape 6 — une seule suite de n° Mycronic avec la réception (Appro V2) : les n° déjà donnés à la réception (ou au SO de base pour un SO-carte) sont repris, seuls les manquants sont attribués ; plus de planche A4 : étiquettes 51 × 25 sur la TSC, seulement pour les n° sans étiquette réception ; SQL TPSys sans garde « compteur exact » : contrôle de collision (n° déjà pris par un autre composant = arrêt, rien écrit), création des seuls supports manquants, compteur = le plus grand des deux — décision Olivier pendant les congés de JM — v5.28 : PnP sans colonne de face (ni TOP ni BOT) — tous les composants mis en TOP d'office avec un bandeau orange « Pas de colonne face dans le fichier : tout est mis en TOP », au lieu du blocage « fichier mal lu » ; X/Y ou rotations à 0 toujours bloquants — demande JM, cas panneau SYNOPSIS 25 modules — v5.27 : étape 6 — quand le SO est déjà attribué à une autre carte, encadré avec un bouton « Attribuer sous SO-carte » en un clic (carte lue dans le nom du fichier, ex. …_M1.ods → M1, modifiable) à la place de la fenêtre d'alerte ; on essaie toujours le SO tout court d'abord, les SO déjà attribués ne changent pas — demande JM — v5.26 : retour au thème sombre à la demande de JM (palette, picto, en-tête, écran du code d'accès et teintes du comparateur remis comme avant) ; onglets à icônes, étapes numérotées et icônes des zones de dépôt gardés — v5.25 : un coup de frais — passage en fond blanc (charte des applis PP, palette FabStory, picto fond clair), onglets avec icônes, étapes numérotées (rond vert coché quand fait, orange pour l'étape en cours), icônes à la place des émojis dans les zones de dépôt, libellés en police normale (la police machine reste pour fichiers et références), écran du code d'accès en clair ; aucun changement de fonctionnement — demande JM — v5.24 : Comparateur BOM v1.6 — lien avec FabStory : champ « Carte FabStory » (lien ou n°), lecture seule de la fiche ; échanges rattachés aux lignes par repère (ou MPN) ; réponse à choix (Je fournis, équivalent PP accepté, Ne pas câbler, équivalent proposé = notre pièce) → verdict automatique ; réponse en texte libre → affichée, Erreur → À vérifier ; question en attente signalée ; MPN strict aussi lu sur la carte (case Odoo) ; filtre par SO — demande JM, cas SO2611-628 (FB1, L5, U13/U15) — v5.23 : Comparateur BOM v1.5 — erreur seulement quand c'en est vraiment une : MPN client différent sur une R / C / L → contrôle des caractéristiques (erreur si valeur, boîtier, tension… ne collent pas) ; « équivalent : Oui » du client lu comme une autorisation (et plus comme une référence) → équivalent accepté ; client MPN strict (base clients, colonne MPN_strict, choix du client dans la barre) ou version automobile demandée → à vérifier ; même pièce avec deux suffixes d'emballage (KEMET 7800 / TU) → conforme ; nouvel affichage (blocs encadrés couleur, lignes compactes, détail repliable) — demande JM, cas C1/C5 et C2/C6 — v5.22 : PnP v3.18 — fichier PnP déposé en Excel (.xlsx, .xls, .ods) lu directement, onglet de placement choisi automatiquement et affiché — demande JM, cas Altium 250005_A-ORG (UPS DC THA, carte gestion) — v5.21 : fichier PnP dont les lignes de composants commencent par une colonne vide (texte repassé dans Excel) recalé automatiquement — demande JM, cas TechWay TSE260 — v5.20 : étape 6 — garde-fou « IPN douteux » avant l'attribution, aucun numéro consommé : IPN de plus de 32 caractères, nom de fichier firmware collé à l'IPN (PIC18F26K80I-SS), ou deux IPN de BOM fusionnés en une ligne (C2U2-0603-10V + C2U2-0603-16V). Pas de contrôle sur l'espace : la plupart des MPN fabricant en contiennent. Cas supports 003494 / 004270 / 004287, corrigés en base le 05/11/2026 — v5.19 : PnP v3.16 — fichier dont les noms de colonnes sont inutilisables (en-tête sur 2 lignes avec cellule fusionnée « Origine » au-dessus de X et Y, ligne de séparation ++++) : le repère et la rotation sont devinés d'après le contenu des colonnes ; cas P0742CMP_A2 (526 lignes, 0 lue avant). Corrige au passage les fichiers type SYNOPSIS dont la colonne « Orient. » n'était pas reconnue et dont toutes les rotations tombaient à 0 — v5.18 : PnP v3.15 — un format client enregistré qui sort des coordonnées X/Y toutes à zéro (ses colonnes n'existent pas dans le fichier déposé) est écarté au profit de la détection automatique ; cas RTSYS 03/11/2026, export centroïde « Mid X / Mid Y » lu alors que la fiche client attend « Center-X(mm) » d'Altium — v5.17 : Comparateur BOM v1.4 — BOM PFEIFFER lue (profil dédié, dossier P0711N1 A4) : en-têtes trompeurs remis dans l'ordre (« Part Number » = le repère, « Designation » = le MPN, « Active reference » = les caractéristiques, « Supplier » = le fabricant), « ACCORDING TO CHARACTERISTICS / SP4337 » = case vide (contrôle sur caractéristiques pour toutes les R et C), « Active reference 2/3 » = équivalents acceptés par le client, « Part Reference » (réf. interne client) affichée pour info et jamais source de décision, remarques de la colonne « Comments » remontées et contrôlées ligne par ligne — v5.16 : Comparateur BOM v1.3 — BOM AMG Microwave lue : colonne « Homologation fabricants » = MPN, format « FABRICANT (MPN1, MPN2) » découpé, noms internes client écartés (contrôle sur caractéristiques), valeurs R « 47R / 49R9 / 1K5 » lues dans la désignation, fourniture client Luminovo (Supplier « client ») reconnue (cas CAR0493 B) — v5.15 : étape 6 — attribution bloquée avec message clair si le SO a déjà des supports pour une autre BOM (IPN différents) ; plus d'étiquettes qui ne correspondent pas à la BOM (cas SO2609-518) — v5.14 : Comparateur BOM v1.2 — NC client + non placé chez nous = bloc « Non câblés » (hors compteurs) ; NC d'un seul côté = Erreur (cas SICPA SO2609-492, C45) — v5.10 (Jérôme : tout l'onglet Sens connecteurs du 09/10 reste en v5.10 ; numéros internes 5.11 à 5.13 ci-dessous) — v5.13 : Sens connecteurs v1.3 — plan client PDF : affichage, repérage auto si le plan contient le texte du repère, capture de la zone par connecteur, extrait sur la feuille signée — v5.12 : Sens connecteurs v1.2 — texte « pas de détrompeur » clarifié (c'est la fiche fournisseur qui ne dit rien, pas la datasheet) — v5.11 : Sens connecteurs v1.1 — recherche automatique des fiches DigiKey/Mouser (gratuit, sans IA) pour les connecteurs non connus — v5.10 : onglet « Sens connecteurs » v1.0 — feuille sens des connecteurs (tri depuis la BOM, pièges connus TFML/TFC/TEM, décision + signature méthodes, feuille PDF pour le poste ; chantier 203) — v5.9 : Comparateur BOM v1.1 — BOM client type Altium/RTSYS lue (en-tête sous cartouche, « RefFabricant » collé, caractéristiques dans la Description, références passives incomplètes, ligne de pied écartée, remarques sous le tableau) + export Luminovo « scénario de sourcing » accepté et pièces approuvées reconnues — v5.8 : onglet « Comparateur BOM » (BOM client ↔ export Luminovo) — v5.7 : bandeau « version hors ligne » + message clair à l'attribution des supports
   document.title = "MYCenter Prep \u2014 v" + APP_VERSION_G + " \u2014 " + APP_DATE_G;
   function poser(){
     var h = document.getElementById('hdr-version');
